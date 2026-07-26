@@ -1,0 +1,61 @@
+{
+  "version": "1.0.0",
+  "description": "Machine-readable log of decisions, data versions, and hand-offs across AI agents.",
+  "entries": [
+    {
+      "id": "CL-001",
+      "timestamp": "2026-07-26T09:30:00+05:30",
+      "agent": "agent-lead",
+      "type": "decision",
+      "summary": "Project documentation structure established",
+      "details": "Created 21 documentation files under docs/, agents/, and project root. All files use .md format, stored in the main git repo. Structure follows the approved implementation plan.",
+      "affects": ["agent-data", "agent-sim", "agent-backend", "agent-frontend", "agent-ops"],
+      "references": ["docs/PROJECT_CHARTER.md", "docs/ARCHITECTURE.md", "agents/AGENT_PROTOCOL.md"],
+      "status": "completed"
+    },
+    {
+      "id": "CL-002",
+      "timestamp": "2026-07-26T09:30:00+05:30",
+      "agent": "agent-lead",
+      "type": "decision",
+      "summary": "Vertical chosen: Retail / Restaurant",
+      "details": "Retail/restaurant vertical selected because public datasets (Rossmann, Walmart, UCI) cover the needed levers (price, promotions, marketing), and price elasticity / marketing-response curves are well-documented in retail economics.",
+      "affects": ["agent-data", "agent-sim"],
+      "references": ["docs/PROJECT_CHARTER.md", "AI_Digital_Twin_Project_Plan.md"],
+      "status": "completed"
+    },
+    {
+      "id": "CL-003",
+      "timestamp": "2026-07-26T09:30:00+05:30",
+      "agent": "agent-lead",
+      "type": "decision",
+      "summary": "Free-tier infrastructure constraint established",
+      "details": "All services must run on free-tier: Vercel (frontend), Render (backend), Supabase free (database), Gemini 1.5 Flash free (NL parsing). No paid dependencies.",
+      "affects": ["agent-backend", "agent-frontend", "agent-ops"],
+      "references": ["docs/ops/DEPLOYMENT_GUIDE.md", "docs/PROJECT_CHARTER.md"],
+      "status": "completed"
+    },
+    {
+      "id": "CL-004",
+      "timestamp": "2026-07-26T09:30:00+05:30",
+      "agent": "agent-lead",
+      "type": "decision",
+      "summary": "Data pipeline unified schema defined",
+      "details": "All datasets mapped to 10-column schema: date, store_id, sales, price, promo_flag, marketing_spend, staff_count, holiday_flag, region, source. Existing data_pipeline.py implements this.",
+      "affects": ["agent-data", "agent-sim", "agent-backend"],
+      "references": ["docs/DATA_STRATEGY.md", "AI-Digital-Twin-For-Small-Business/data_pipeline.py"],
+      "status": "completed"
+    },
+    {
+      "id": "CL-005",
+      "timestamp": "2026-07-26T09:30:00+05:30",
+      "agent": "agent-lead",
+      "type": "decision",
+      "summary": "Three demo businesses defined",
+      "details": "Urban Café (elastic, high marketing), Suburban Retail Store (inelastic, medium), Online D2C Brand (very elastic, low staff dependency). Configs in SIMULATOR_SPEC.md.",
+      "affects": ["agent-sim", "agent-backend", "agent-frontend"],
+      "references": ["docs/simulator/SIMULATOR_SPEC.md"],
+      "status": "completed"
+    }
+  ]
+}
