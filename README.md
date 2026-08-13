@@ -108,37 +108,40 @@ cd frontend/ && npm test
 pytest tests/test_validation.py -v
 ```
 
-## 📁 Project Structure
+## 📁 Project Structure & Team Role Mapping
 
-```
-├── AI-Digital-Twin-For-Small-Business/   # Data files + pipeline
-│   ├── data_pipeline.py                  # Dataset loading & merging
-│   ├── rossmann-store-sales.zip          # Raw dataset
-│   ├── walmart_cleaned.csv.zip           # Raw dataset
-│   └── online_retail_II.csv.zip          # Raw dataset
-├── docs/                                 # All documentation
-│   ├── PROJECT_CHARTER.md
-│   ├── SCOPE_REQUIREMENTS.md
-│   ├── ARCHITECTURE.md
-│   ├── DATA_STRATEGY.md
-│   ├── TEST_PLAN.md
-│   ├── RISK_REGISTER.md
-│   ├── TEAM_ROLES.md
-│   ├── EVALUATION_DEMO.md
-│   ├── API_SPEC.yaml
-│   ├── forecasting/FORECASTING_SPEC.md
-│   ├── simulator/SIMULATOR_SPEC.md
-│   ├── optimization/OPTIMIZATION_SPEC.md
-│   ├── backend/NL_INTERFACE.md
-│   ├── frontend/UI_MOCKUPS.md
-│   └── ops/DEPLOYMENT_GUIDE.md
-├── agents/                               # AI agent coordination
-│   ├── AGENT_PROTOCOL.md
-│   ├── PROGRESS_TRACKING.md
-│   └── CONTEXT_LEDGER.json
-├── LICENSE.md
-├── CONTRIBUTING.md
-└── README.md                             # ← You are here
+```text
+AI-Digital-Twin-For-Small-Business/
+├── docs/                             # Full documentation suite
+│   ├── ARCHITECTURE.md               # System design & API flow
+│   ├── TEAM_ROLES.md                 # Role breakdown for 4 teammates
+│   ├── forecasting/
+│   │   ├── FORECASTING_SPEC.md       # Forecasting math & specifications
+│   │   ├── FEATURE_DICTIONARY.md     # Complete dictionary of all 25 features & business meanings
+│   │   └── MODEL_COMPARISON.md       # Empirical benchmarks (XGBoost vs LightGBM)
+│   ├── simulator/SIMULATOR_SPEC.md   # Decision-impact math specifications
+│   └── optimization/OPTIMIZATION_SPEC.md # SciPy & PuLP solver specifications
+├── models/                           # Trained ML model artifacts
+│   ├── xgb_model.joblib              # Primary XGBoost forecast model
+│   ├── lgb_model.joblib              # Secondary LightGBM benchmark
+│   ├── prophet_model.pkl             # Additive Prophet baseline
+│   └── metrics_summary.json          # Benchmark evaluation metrics
+├── src/                              # Main Python Application Source
+│   ├── data/                         # [Role 1: Data & Feature Pipeline]
+│   │   ├── data_pipeline.py          # Ingests & aggregates 4 datasets
+│   │   └── feature_engineering.py    # Lags, rolling stats, & calendar features
+│   ├── forecasting/                  # [Role 1: Forecasting Core]
+│   │   └── forecasting_engine.py     # Training, evaluation & inference API
+│   ├── simulator/                    # [Role 2: Simulation & Digital Twin Math]
+│   │   └── simulator.py              # Elasticity, marketing lift & staffing math
+│   └── optimization/                 # [Role 2 & 3: Optimization Solver]
+│       └── optimizer.py              # Single-lever, multi-lever & budget allocation
+├── tests/                            # Unit & Integration Test Suite
+│   ├── test_forecasting.py           # Feature engineering & model tests
+│   ├── test_simulator.py             # Ground-truth simulation math tests
+│   └── test_optimizer.py             # SciPy convergence tests
+├── requirements.txt                  # Python dependencies
+└── README.md                         # ← You are here
 ```
 
 ## 🛠 Tech Stack

@@ -1,4 +1,4 @@
-﻿import os
+import os
 import pandas as pd
 import numpy as np
 
@@ -7,7 +7,9 @@ UNIFIED_COLUMNS = [
     "marketing_spend", "staff_count", "holiday_flag", "region", "source",
 ]
 
-PROJECT_ROOT = os.path.abspath(os.path.dirname(__file__))
+# Path pointing to workspace root
+PACKAGE_DIR = os.path.abspath(os.path.dirname(__file__))
+PROJECT_ROOT = os.path.abspath(os.path.join(PACKAGE_DIR, "..", ".."))
 
 
 def _conform(df):

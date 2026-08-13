@@ -1,0 +1,67 @@
+{
+  "LightGBM": {
+    "MAPE": 154791650.08,
+    "RMSE": 1841.97,
+    "MAE": 885.04,
+    "R2": 0.7977
+  },
+  "XGBoost": {
+    "MAPE": 145859605.79,
+    "RMSE": 1363.56,
+    "MAE": 728.33,
+    "R2": 0.8892
+  },
+  "Prophet": {
+    "MAPE": 1518.81,
+    "RMSE": 2505918.84,
+    "MAE": 2298565.43,
+    "R2": 0.459
+  },
+  "Baselines": {
+    "Naive_LastValue": {
+      "MAPE": 9834137752.33,
+      "RMSE": 4835.96,
+      "MAE": 3101.33,
+      "R2": -0.3943
+    },
+    "Seasonal_Naive_7D": {
+      "MAPE": 3046767861.45,
+      "RMSE": 3594.69,
+      "MAE": 2366.55,
+      "R2": 0.2296
+    },
+    "MovingAverage_7D": {
+      "MAPE": 9793359991.95,
+      "RMSE": 3543.77,
+      "MAE": 2540.1,
+      "R2": 0.2513
+    }
+  },
+  "Feature_Columns": [
+    "day_of_week",
+    "day_of_month",
+    "month",
+    "week_of_year",
+    "is_weekend",
+    "is_month_start",
+    "is_month_end",
+    "quarter",
+    "lag_1",
+    "lag_7",
+    "lag_14",
+    "lag_28",
+    "rolling_mean_7",
+    "rolling_mean_14",
+    "rolling_mean_28",
+    "rolling_std_7",
+    "rolling_std_28",
+    "ewm_mean_7",
+    "promo_flag",
+    "holiday_flag",
+    "marketing_spend",
+    "price",
+    "staff_count",
+    "sales_momentum",
+    "promo_streak"
+  ]
+}

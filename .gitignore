@@ -1,0 +1,29 @@
+# Data files
+*.csv
+*.zip
+features.csv
+final_dataset.csv
+online_retail_II.csv/
+rossmann-store-sales/
+walmart_cleaned.csv/
+
+# Model files
+models/*.joblib
+models/*.pkl
+*.joblib
+*.pkl
+
+# Python cache & artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment / IDE
+.env
+.venv/
+env/
+venv/
+.vscode/
+.idea/

@@ -2,17 +2,18 @@
 
 ## 1. Overview
 
-The forecasting engine provides **baseline sales predictions** — what sales would be if no decision changes are made. This baseline is then adjusted by the decision‑impact simulator. Two models are used: **LightGBM** (primary, high accuracy) and **Prophet** (secondary, high interpretability). The comparison itself becomes a valuable section of the project report.
+The forecasting engine provides **baseline sales predictions** — what sales would be if no decision changes are made. This baseline is then adjusted by the decision‑impact simulator. Models evaluated: **XGBoost** (primary, highest accuracy $R^2 = 0.8892$), **LightGBM** (secondary fast baseline $R^2 = 0.7977$), and **Prophet** (interpretable additive baseline). For full benchmark tables and latency analysis, see [MODEL_COMPARISON.md](file:///d:/Project%201/AI-Digital-Twin-For-Small-Business/docs/forecasting/MODEL_COMPARISON.md).
 
 ## 2. Model Selection Rationale
 
 | Model | Pros | Cons |
 |-------|------|------|
-| **LightGBM** | Fast training, handles mixed features well, strong accuracy on tabular data, easy to explain to examiners | Requires manual feature engineering |
-| **Prophet** | Built‑in seasonality decomposition, interpretable components, minimal tuning | Univariate, may underperform on complex patterns |
+| **XGBoost (Primary)** | Highest empirical accuracy ($R^2 = 0.8892$, RMSE 1,363.56), robust histogram splitting (`tree_method="hist"`) | Marginally slower training than LightGBM |
+| **LightGBM** | Fast training, handles mixed features well, strong accuracy ($R^2 = 0.7977$) | Requires manual feature engineering |
+| **Prophet** | Built‑in seasonality decomposition, interpretable components, minimal tuning | Univariate, underperforms on complex tabular data |
 | ~~LSTM~~ | ~~Can capture long sequences~~ | ~~Fragile on this data size, slow, hard to explain~~ |
 
-**Decision**: LightGBM as primary; Prophet as interpretable baseline for comparison.
+**Decision**: XGBoost as primary engine; LightGBM and Prophet as comparison baselines.
 
 ## 3. Feature Engineering
 
