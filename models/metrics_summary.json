@@ -1,21 +1,10 @@
 {
-  "LightGBM": {
-    "MAPE": 154791650.08,
-    "RMSE": 1841.97,
-    "MAE": 885.04,
-    "R2": 0.7977
-  },
+  "Best_Model": "XGBoost",
   "XGBoost": {
     "MAPE": 145859605.79,
     "RMSE": 1363.56,
     "MAE": 728.33,
     "R2": 0.8892
-  },
-  "Prophet": {
-    "MAPE": 1518.81,
-    "RMSE": 2505918.84,
-    "MAE": 2298565.43,
-    "R2": 0.459
   },
   "Baselines": {
     "Naive_LastValue": {

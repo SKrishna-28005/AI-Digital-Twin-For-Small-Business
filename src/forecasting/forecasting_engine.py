@@ -1,10 +1,8 @@
 import os
 import json
-import pickle
 import joblib
 import numpy as np
 import pandas as pd
-import lightgbm as lgb
 import xgboost as xgb
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 
@@ -64,45 +62,8 @@ def split_chronological(df, train_pct=0.70, val_pct=0.15):
     return train_df, val_df, test_df
 
 
-def train_lightgbm(train_df, val_df, test_df):
-    """Train LightGBM Regressor with early stopping."""
-    X_train, y_train = train_df[FEATURE_COLS], train_df[TARGET_COL]
-    X_val, y_val = val_df[FEATURE_COLS], val_df[TARGET_COL]
-    X_test, y_test = test_df[FEATURE_COLS], test_df[TARGET_COL]
-
-    model = lgb.LGBMRegressor(
-        objective="regression",
-        metric="rmse",
-        boosting_type="gbdt",
-        num_leaves=63,
-        learning_rate=0.05,
-        feature_fraction=0.8,
-        bagging_fraction=0.8,
-        bagging_freq=5,
-        n_estimators=1000,
-        random_state=42,
-        verbose=-1
-    )
-
-    model.fit(
-        X_train, y_train,
-        eval_set=[(X_val, y_val)],
-        callbacks=[lgb.early_stopping(50, verbose=False)]
-    )
-
-    y_pred = model.predict(X_test)
-    metrics = calculate_metrics(y_test, y_pred)
-    
-    # Save model artifact
-    model_path = os.path.join(MODELS_DIR, "lgb_model.joblib")
-    joblib.dump(model, model_path)
-    print(f"[LightGBM] Saved model to {model_path}")
-
-    return model, metrics, y_pred
-
-
 def train_xgboost(train_df, val_df, test_df):
-    """Train XGBoost Regressor with early stopping."""
+    """Train XGBoost Regressor (Best Model) with early stopping."""
     X_train, y_train = train_df[FEATURE_COLS], train_df[TARGET_COL]
     X_val, y_val = val_df[FEATURE_COLS], val_df[TARGET_COL]
     X_test, y_test = test_df[FEATURE_COLS], test_df[TARGET_COL]
@@ -122,7 +83,7 @@ def train_xgboost(train_df, val_df, test_df):
     model.fit(
         X_train, y_train,
         eval_set=[(X_val, y_val)],
-        verbose=False
+        verbose=True
     )
 
     y_pred = model.predict(X_test)
@@ -130,54 +91,9 @@ def train_xgboost(train_df, val_df, test_df):
 
     model_path = os.path.join(MODELS_DIR, "xgb_model.joblib")
     joblib.dump(model, model_path)
-    print(f"[XGBoost] Saved model to {model_path}")
+    print(f"[XGBoost Best Model] Saved model to {model_path}")
 
     return model, metrics, y_pred
-
-
-def train_prophet(train_df, test_df):
-    """Train Prophet baseline if library is available."""
-    try:
-        from prophet import Prophet
-    except ImportError:
-        print("[Prophet] Library prophet not available. Skipping Prophet training.")
-        return None, None, None
-
-    # Prepare Prophet DataFrame format (ds, y)
-    prophet_train = train_df[["date", TARGET_COL, "promo_flag", "holiday_flag"]].rename(
-        columns={"date": "ds", TARGET_COL: "y"}
-    )
-    prophet_train = prophet_train.groupby("ds", as_index=False).agg({
-        "y": "sum", "promo_flag": "max", "holiday_flag": "max"
-    })
-
-    prophet_test = test_df[["date", TARGET_COL, "promo_flag", "holiday_flag"]].rename(
-        columns={"date": "ds", TARGET_COL: "y"}
-    )
-    prophet_test = prophet_test.groupby("ds", as_index=False).agg({
-        "y": "sum", "promo_flag": "max", "holiday_flag": "max"
-    })
-
-    m = Prophet(
-        yearly_seasonality=True,
-        weekly_seasonality=True,
-        daily_seasonality=False,
-        changepoint_prior_scale=0.05
-    )
-    m.add_regressor("promo_flag")
-    m.add_regressor("holiday_flag")
-
-    m.fit(prophet_train)
-    forecast_res = m.predict(prophet_test[["ds", "promo_flag", "holiday_flag"]])
-    y_pred = forecast_res["yhat"].values
-    metrics = calculate_metrics(prophet_test["y"].values, y_pred)
-
-    model_path = os.path.join(MODELS_DIR, "prophet_model.pkl")
-    with open(model_path, "wb") as f:
-        pickle.dump(m, f)
-    print(f"[Prophet] Saved model to {model_path}")
-
-    return m, metrics, y_pred
 
 
 def evaluate_naive_baselines(test_df):
@@ -205,18 +121,15 @@ def evaluate_naive_baselines(test_df):
 
 def forecast(store_id="syn_001", horizon_days=30):
     """
-    Inference API: Load saved XGBoost model (primary) or LightGBM model (fallback)
+    Inference API: Load saved XGBoost model (Best Model)
     and generate point predictions and confidence bounds for `horizon_days`.
     """
     xgb_path = os.path.join(MODELS_DIR, "xgb_model.joblib")
-    lgb_path = os.path.join(MODELS_DIR, "lgb_model.joblib")
 
     if os.path.exists(xgb_path):
         model = joblib.load(xgb_path)
-    elif os.path.exists(lgb_path):
-        model = joblib.load(lgb_path)
     else:
-        raise FileNotFoundError(f"Neither XGBoost ({xgb_path}) nor LightGBM ({lgb_path}) model files were found. Train models first.")
+        raise FileNotFoundError(f"XGBoost model file ({xgb_path}) not found. Train the model first.")
 
     results = []
     start_date = pd.Timestamp.now().floor("D")
@@ -233,7 +146,7 @@ def forecast(store_id="syn_001", horizon_days=30):
 
 
 def run_pipeline():
-    print("=== AI Digital Twin Forecasting Pipeline ===")
+    print("=== AI Digital Twin Forecasting Pipeline (XGBoost Best Model) ===")
     features_csv = os.path.join(PROJECT_ROOT, "features.csv")
     final_csv = os.path.join(PROJECT_ROOT, "final_dataset.csv")
 
@@ -254,11 +167,7 @@ def run_pipeline():
     train_df, val_df, test_df = split_chronological(df)
     print(f"Train size: {len(train_df)} | Val size: {len(val_df)} | Test size: {len(test_df)}")
 
-    print("\n--- Training LightGBM Forecasting Model ---")
-    lgb_model, lgb_metrics, _ = train_lightgbm(train_df, val_df, test_df)
-    print(f"LightGBM Test Metrics: {lgb_metrics}")
-
-    print("\n--- Training XGBoost Forecasting Model ---")
+    print("\n--- Training XGBoost (Best Forecasting Model) ---")
     xgb_model, xgb_metrics, _ = train_xgboost(train_df, val_df, test_df)
     print(f"XGBoost Test Metrics: {xgb_metrics}")
 
@@ -267,16 +176,10 @@ def run_pipeline():
     for b_name, b_met in naive_metrics.items():
         print(f"Baseline [{b_name}]: {b_met}")
 
-    print("\n--- Training Prophet Model ---")
-    prophet_model, prophet_metrics, _ = train_prophet(train_df, test_df)
-    if prophet_metrics:
-        print(f"Prophet Test Metrics: {prophet_metrics}")
-
     # Compile Summary
     summary = {
-        "LightGBM": lgb_metrics,
+        "Best_Model": "XGBoost",
         "XGBoost": xgb_metrics,
-        "Prophet": prophet_metrics if prophet_metrics else "N/A",
         "Baselines": naive_metrics,
         "Feature_Columns": FEATURE_COLS
     }
@@ -291,3 +194,4 @@ def run_pipeline():
 
 if __name__ == "__main__":
     run_pipeline()
+

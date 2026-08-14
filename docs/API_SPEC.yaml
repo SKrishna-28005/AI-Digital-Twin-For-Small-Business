@@ -71,8 +71,8 @@ paths:
           required: false
           schema:
             type: string
-            enum: [lightgbm, prophet]
-            default: lightgbm
+            enum: [xgboost]
+            default: xgboost
       responses:
         "200":
           description: Baseline forecast

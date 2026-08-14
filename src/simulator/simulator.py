@@ -109,20 +109,40 @@ def simulate(
     price_change_pct: float = 0.0,
     marketing_spend_new: float | None = None,
     staff_count_new: int | None = None,
-    business_config: dict | None = None
+    business_config: dict | None = None,
+    historical_df: pd.DataFrame | None = None,
+    spend_history: list[float] | None = None,
+    lift_history: list[float] | None = None
 ) -> dict:
     """
     Core Digital Twin Simulator function.
     Adjusts baseline forecast according to price, marketing, and staffing levers.
+    Optionally calibrates price elasticity and marketing saturation parameters dynamically from historical data.
     """
     if business_config is None:
-        business_config = DEFAULT_DEMO_BUSINESSES["demo_urban_cafe"]
+        business_config = DEFAULT_DEMO_BUSINESSES["demo_urban_cafe"].copy()
+    else:
+        business_config = business_config.copy()
+
+    if historical_df is not None or (spend_history is not None and lift_history is not None):
+        try:
+            from src.simulator.calibrator import calibrate_business_config
+        except ImportError:
+            from calibrator import calibrate_business_config
+
+        business_config = calibrate_business_config(
+            data_df=historical_df,
+            spend_history=spend_history,
+            lift_history=lift_history,
+            business_config=business_config
+        )
 
     base_price = business_config.get("base_price", 10.0)
     elasticity = business_config.get("price_elasticity", -1.2)
     base_marketing = business_config.get("base_marketing_spend", 1000.0)
     max_lift = business_config.get("marketing_max_lift", 0.30)
     k_val = business_config.get("marketing_k", 0.0005)
+
     base_staff = business_config.get("base_staff_count", 10)
     prod = business_config.get("staff_productivity", 45.0)
     wage = business_config.get("wage_per_employee", 180.0)
