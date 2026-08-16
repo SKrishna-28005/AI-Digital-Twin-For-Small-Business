@@ -129,6 +129,23 @@
         "docs/API_SPEC.yaml"
       ],
       "status": "completed"
+    },
+    {
+      "id": "CL-011",
+      "timestamp": "2026-08-16T23:00:00+05:30",
+      "agent": "agent-backend",
+      "type": "decision",
+      "summary": "Gemini LLM path implemented for NL intent parsing with deterministic fallback",
+      "details": "app/nl_parser.py now has two paths sharing one output schema. parse_intent is the deterministic rule-based extractor (unchanged, still the tested default). parse_intent_with_llm calls gemini-2.5-flash (model overridable via GEMINI_MODEL, free tier) using the google-genai SDK with a strict-JSON system prompt (response_mime_type=application/json, temperature 0) and normalizes/clamps the output (action whitelist, levers VALID_LEVERS, horizon 1..90, price range, staff>=1). It is enabled only when GEMINI_API_KEY is set or NL_PARSER=llm (NL_PARSER=rules forces rules for deterministic tests/CI). Every failure mode — package missing, network error, rate limit, invalid JSON — falls back to the rule parser, so /api/query never 500s. services.run_query now uses parse_intent_with_llm. google-genai added to requirements.txt (optional). 6 new tests cover dispatch, flag switching, import failure, network failure, and normalization.",
+      "affects": ["agent-frontend", "agent-ops"],
+      "references": [
+        "app/nl_parser.py",
+        "app/services.py::run_query",
+        "tests/test_nl_interface.py",
+        "requirements.txt",
+        ".env.example"
+      ],
+      "status": "completed"
     }
   ]
 }

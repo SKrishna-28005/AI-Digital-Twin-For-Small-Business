@@ -173,7 +173,7 @@ AI-Digital-Twin-For-Small-Business/
 | Forecasting | XGBoost (primary), LightGBM/Prophet benchmarks |
 | Simulation | Python (NumPy / pandas) |
 | Optimization | SciPy / PuLP |
-| NL Interface | Rule-based intent parser (Gemini-ready) |
+| NL Interface | Rule-based parser + optional Gemini LLM path (auto-fallback) |
 | Database | Postgres (Supabase free) / SQLite |
 | Deploy | Vercel (frontend) + Render (backend) |
 

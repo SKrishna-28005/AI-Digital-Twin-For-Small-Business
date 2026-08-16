@@ -7,7 +7,7 @@ from src.optimization.optimizer import (
     optimize_budget_allocation,
 )
 from src.forecasting.forecasting_engine import forecast as run_forecast
-from app.nl_parser import parse_intent
+from app.nl_parser import parse_intent_with_llm
 
 
 def get_businesses() -> list[dict]:
@@ -148,7 +148,7 @@ def run_optimization(
 
 
 def run_query(query: str, store_id: str) -> dict:
-    intent = parse_intent(query, default_store_id=store_id)
+    intent = parse_intent_with_llm(query, default_store_id=store_id)
     action = intent["action"]
     levers = intent.get("levers", {})
     horizon = intent.get("horizon_days", 30)

@@ -49,7 +49,7 @@
 - [x] Implement `/api/forecast/{store_id}` endpoint
 - [x] Implement `/api/simulate` endpoint
 - [x] Implement `/api/optimize` endpoint
-- [x] Implement NL intent parser (rule‑based, Gemini‑ready) — `app/nl_parser.py`
+- [x] Implement NL intent parser — rule-based (`parse_intent`) + optional Gemini LLM path (`parse_intent_with_llm`, auto-fallback) — `app/nl_parser.py`
 - [x] Implement `/api/query` endpoint
 - [x] Add CORS, error handling, logging
 - [x] Write integration tests for all endpoints (`tests/test_api.py`)
@@ -105,3 +105,4 @@
 | 9 | **Demo business configs recalibrated to daily SMB economics** — old cost params (~$3k/day marketing, 18 staff) exceeded forecast sales scale (~$900/day), producing absurd negative baseline profits | 2026‑08‑16 |
 | 10 | **FastAPI backend with rule‑based NL parser** — shipped `app/` (schemas, services, routers, main) + `app/nl_parser.py`; parser is deterministic/offline now, with a Gemini hook kept as an option (decision #4); Pydantic schemas mirror `docs/API_SPEC.yaml` | 2026‑08‑16 |
 | 11 | **Next.js frontend shipped against the real API** — `frontend/` (Next 16 + Tailwind v4 + Recharts): business selector, forecast chart w/ confidence band, KPI delta cards, lever sliders → /api/simulate, NL chat → /api/query (simulate/optimize/forecast), optimizer panel → /api/optimize (single/multi/budget). Verified end-to-end over HTTP with the live backend | 2026‑08‑16 |
+| 12 | **Gemini LLM path implemented with deterministic fallback** — `parse_intent_with_llm` in `app/nl_parser.py` uses gemini-2.5-flash (free tier) via `google-genai` when `GEMINI_API_KEY` is set; on any failure (no key/package, network, bad JSON) it falls back to the rule-based parser, so `/api/query` never breaks. LLM only extracts intent; numbers stay deterministic (decision #4) | 2026‑08‑16 |

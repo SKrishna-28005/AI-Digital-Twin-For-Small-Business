@@ -1,10 +1,23 @@
 """Tests for the natural-language query interface (parser + /api/query mapping)."""
+import os
+
 import pytest
 
 try:
-    from app.nl_parser import parse_intent
+    import app.nl_parser as nl
+
+    parse_intent = nl.parse_intent
+    parse_intent_with_llm = nl.parse_intent_with_llm
 except ImportError:
     pytest.skip("fastapi not installed", allow_module_level=True)
+
+
+@pytest.fixture(autouse=True)
+def force_rules(monkeypatch):
+    """Keep parser tests deterministic: never hit a live Gemini call."""
+    monkeypatch.setenv("NL_PARSER", "rules")
+    yield
+    monkeypatch.delenv("NL_PARSER", raising=False)
 
 
 def test_parse_price_increase():
@@ -73,6 +86,99 @@ def test_multi_lever_query():
 def test_parse_price_sign(query, expected):
     i = parse_intent(query)
     assert i["levers"]["price_change_pct"] == expected
+
+
+# --- LLM path: dispatch, normalization, fallback ---
+
+
+def test_llm_disabled_falls_back_to_rules(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    i = parse_intent_with_llm("What if I raise prices 10%?")
+    assert i["levers"]["price_change_pct"] == 10.0
+
+
+def test_llm_mode_flag(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    assert nl._llm_enabled() is False
+    monkeypatch.setenv("NL_PARSER", "llm")
+    assert nl._llm_enabled() is True
+    monkeypatch.setenv("NL_PARSER", "rules")
+    assert nl._llm_enabled() is False
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("NL_PARSER", "auto")
+    assert nl._llm_enabled() is True
+
+
+def test_llm_missing_package_falls_back(monkeypatch):
+    monkeypatch.setenv("NL_PARSER", "llm")
+    real_import = __import__
+
+    def fake_import(name, *args, **kwargs):
+        if name == "google":
+            raise ImportError("no google-genai (simulated)")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.__import__", fake_import)
+    i = parse_intent_with_llm("What if I raise prices 10%?")
+    assert i["levers"]["price_change_pct"] == 10.0
+
+
+def test_llm_network_error_falls_back(monkeypatch):
+    monkeypatch.setenv("NL_PARSER", "llm")
+
+    class BoomClient:
+        def __init__(self, **kwargs):
+            raise RuntimeError("no network (simulated)")
+
+    monkeypatch.setattr(
+        "builtins.__import__",
+        fake_google_import(BoomClient),
+    )
+    i = parse_intent_with_llm("What if I raise prices 10%?")
+    assert i["levers"]["price_change_pct"] == 10.0
+
+
+def fake_google_import(client_cls):
+    real_import = __import__
+
+    def fake_import(name, *args, **kwargs):
+        if name == "google":
+            class FakeGoogle:
+                genai = type(
+                    "genai",
+                    (),
+                    {"Client": client_cls, "types": type("types", (), {})},
+                )
+
+            return FakeGoogle()
+        return real_import(name, *args, **kwargs)
+
+    return fake_import
+
+
+def test_normalize_llm_output(monkeypatch):
+    out = nl._normalize_llm_output(
+        {
+            "action": "simulate",
+            "store_id": "demo_online_d2c",
+            "horizon_days": 120,
+            "levers": {"price_change_pct": "10", "marketing_spend": None, "staff_count": 3.7},
+        },
+        "demo_urban_cafe",
+    )
+    assert out["action"] == "simulate"
+    assert out["store_id"] == "demo_online_d2c"
+    assert out["horizon_days"] == 90  # clamped
+    assert out["levers"]["price_change_pct"] == 10.0
+    assert out["levers"]["staff_count"] == 3
+
+
+def test_normalize_llm_bad_action_and_empty(monkeypatch):
+    out = nl._normalize_llm_output(
+        {"action": "do_a_barrel_roll", "levers": {}},
+        "demo_urban_cafe",
+    )
+    assert out["action"] == "clarify"  # simulate with no levers → clarify
 
 
 # --- Endpoint-level mapping tests ---
