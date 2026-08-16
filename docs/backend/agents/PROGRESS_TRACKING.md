@@ -1,6 +1,6 @@
 # Progress Tracking
 
-> Last updated: 2026‑07‑26
+> Last updated: 2026‑08‑16
 
 ## Phase 0 — Framing (Week 1)
 
@@ -14,44 +14,46 @@
 
 ## Phase 1 — Data + Baseline Forecasting (Weeks 2–4)
 
-- [ ] Download and extract all raw datasets
-- [ ] Run `data_pipeline.py` → generate `final_dataset.csv`
+- [x] Download and extract all raw datasets (Rossmann/Walmart/UCI present locally; pipeline also ships a synthetic generator)
+- [x] Run `data_pipeline.py` → generate `final_dataset.csv`
 - [ ] Exploratory data analysis (EDA) notebook
-- [ ] Feature engineering pipeline (lags, rolling, time features)
-- [ ] Train LightGBM baseline model
+- [x] Feature engineering pipeline (lags, rolling, time features) — 25 base + `source` = 26 features
+- [x] Train XGBoost baseline model (superseded LightGBM as primary — see decisions #6)
 - [ ] Train Prophet baseline model
-- [ ] Backtest both models: compute MAPE, RMSE vs. naïve
-- [ ] Save model artifacts (`.joblib`, `.pkl`)
-- [ ] Document evaluation results in `models/eval_*.json`
+- [x] Backtest model: compute WMAPE, RMSE, MAE, R² vs. naïve
+- [x] Save model artifacts (`.joblib`)
+- [x] Document evaluation results in `models/metrics_summary.json`
+- [x] Real forecast inference API (`forecast()`: recursive feature rebuild, proportional confidence bands, synthetic-history fallback for demo stores)
 
 ## Phase 2 — Decision‑Impact Simulator (Weeks 5–7)
 
-- [ ] Implement price elasticity curve (`src/simulator/price.py`)
-- [ ] Implement marketing response curve (`src/simulator/marketing.py`)
-- [ ] Implement staffing productivity curve (`src/simulator/staffing.py`)
-- [ ] Implement combined simulator engine (`src/simulator/engine.py`)
-- [ ] Build synthetic data generator with tunable parameters
-- [ ] Validate simulator against synthetic ground truth
-- [ ] Write unit tests for all three levers
-- [ ] Write unit tests for combined multi‑lever simulation
-- [ ] Define 3 demo business configs (JSON)
+- [x] Implement price elasticity curve (consolidated in `src/simulator/simulator.py`)
+- [x] Implement marketing response curve (consolidated in `src/simulator/simulator.py`)
+- [x] Implement staffing productivity curve (consolidated in `src/simulator/simulator.py`)
+- [x] Implement combined simulator engine (`src/simulator/simulator.py::simulate`)
+- [x] Build synthetic data generator with tunable parameters
+- [x] Validate simulator against synthetic ground truth
+- [x] Write unit tests for all three levers
+- [x] Write unit tests for combined multi‑lever simulation
+- [x] Define 3 demo business configs (JSON)
 
 ## Phase 3 — Optimizer + NL Interface (Weeks 8–9)
 
-- [ ] Implement single‑lever optimizer (grid search)
-- [ ] Implement multi‑lever optimizer (SciPy)
-- [ ] Implement budget allocation optimizer (PuLP)
-- [ ] Validate optimizer against analytical optimum
-- [ ] Set up FastAPI project scaffold
-- [ ] Implement `/api/health` endpoint
-- [ ] Implement `/api/businesses` endpoint
-- [ ] Implement `/api/forecast/{store_id}` endpoint
-- [ ] Implement `/api/simulate` endpoint
-- [ ] Implement `/api/optimize` endpoint
-- [ ] Implement NL intent parser (Gemini function‑calling)
-- [ ] Implement `/api/query` endpoint
-- [ ] Add CORS, error handling, logging
-- [ ] Write integration tests for all endpoints
+- [x] Implement single‑lever optimizer (grid search)
+- [x] Implement multi‑lever optimizer (SciPy L‑BFGS‑B)
+- [~] Implement budget allocation optimizer — currently a fixed‑weight heuristic; PuLP pending (decision #8)
+- [x] Validate optimizer against analytical optimum
+- [x] Set up FastAPI project scaffold (`app/`)
+- [x] Implement `/api/health` endpoint
+- [x] Implement `/api/businesses` endpoint
+- [x] Implement `/api/forecast/{store_id}` endpoint
+- [x] Implement `/api/simulate` endpoint
+- [x] Implement `/api/optimize` endpoint
+- [x] Implement NL intent parser (rule‑based, Gemini‑ready) — `app/nl_parser.py`
+- [x] Implement `/api/query` endpoint
+- [x] Add CORS, error handling, logging
+- [x] Write integration tests for all endpoints (`tests/test_api.py`)
+- [x] Write NL interface tests (`tests/test_nl_interface.py`)
 - [ ] Set up database and seeding scripts
 
 ## Phase 4 — Frontend + Integration (Weeks 10–11)
@@ -97,3 +99,8 @@
 | 3 | LightGBM primary, Prophet secondary | 2026‑07‑26 |
 | 4 | LLM for intent parsing only | 2026‑07‑26 |
 | 5 | 3 demo businesses, no real auth | 2026‑07‑26 |
+| 6 | **XGBoost primary model** (supersedes #3; per‑store split + `source` feature, RMSE 1,820.85 / WMAPE 6.61% / R² 0.9969) | 2026‑08‑11 (superseded 2026‑08‑16) |
+| 7 | **WMAPE adopted as primary accuracy metric** (raw MAPE is unstable on mixed‑scale sales) | 2026‑08‑16 |
+| 8 | **Per‑(source, store) chronological split** replaces the single global date split (prevents cross‑scale/leakage) | 2026‑08‑16 |
+| 9 | **Demo business configs recalibrated to daily SMB economics** — old cost params (~$3k/day marketing, 18 staff) exceeded forecast sales scale (~$900/day), producing absurd negative baseline profits | 2026‑08‑16 |
+| 10 | **FastAPI backend with rule‑based NL parser** — shipped `app/` (schemas, services, routers, main) + `app/nl_parser.py`; parser is deterministic/offline now, with a Gemini hook kept as an option (decision #4); Pydantic schemas mirror `docs/API_SPEC.yaml` | 2026‑08‑16 |

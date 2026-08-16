@@ -85,7 +85,7 @@ For human contributors, replace `[agent-id]` with your initials:
 
 ```bash
 # Backend
-pytest tests/ -v --cov=app
+pytest tests/ -v --cov=src
 
 # Frontend
 cd frontend/

@@ -151,7 +151,11 @@ def simulate(
 
 ## 5. Business Configuration
 
-Each demo business has a JSON config:
+Each demo business has a JSON config. Cost parameters (`base_marketing_spend`,
+`staff_count`, `wage_per_employee`, `fixed_costs`) are **daily** figures
+consistent with the sales scale produced by the forecasting engine (~$900/day
+café, ~$2,100/day retail, ~$2,600/day D2C), so baseline profit is positive and
+marginally thin (a realistic small-business profile):
 
 ```json
 {
@@ -159,24 +163,24 @@ Each demo business has a JSON config:
     "name": "Urban Café",
     "region": "North",
     "base_price": 12.50,
-    "price_elasticity": -1.2,
-    "base_marketing_spend": 3000,
-    "marketing_max_lift": 0.25,
+    "price_elasticity": -1.5,
+    "base_marketing_spend": 120,
+    "marketing_max_lift": 0.35,
     "marketing_k": 0.0004,
-    "base_staff_count": 18,
+    "base_staff_count": 3,
     "staff_productivity": 45,
-    "wage_per_employee": 180,
-    "fixed_costs": 800
+    "wage_per_employee": 120,
+    "fixed_costs": 180
 }
 ```
 
 ### Demo Businesses
 
-| Business | Vertical | Elasticity | Marketing Sensitivity | Staff Dependency |
-|----------|----------|-----------|----------------------|------------------|
-| Urban Café | Restaurant | −1.5 (elastic) | High (max_lift=0.35) | High (service‑driven) |
-| Suburban Retail Store | Retail | −0.8 (inelastic) | Medium (max_lift=0.20) | Medium |
-| Online D2C Brand | E‑commerce | −1.8 (very elastic) | High (max_lift=0.40) | Low (automated) |
+| Business | Vertical | Elasticity | Marketing Sensitivity | Staff Dependency | Daily Cost (~) |
+|----------|----------|-----------|----------------------|------------------|----------------|
+| Urban Café | Restaurant | −1.5 (elastic) | High (max_lift=0.35) | High (service‑driven) | $660 |
+| Suburban Retail Store | Retail | −0.8 (inelastic) | Medium (max_lift=0.20) | Medium | $950 |
+| Online D2C Brand | E‑commerce | −1.8 (very elastic) | High (max_lift=0.40) | Low (automated) | $1,020 |
 
 ## 6. Synthetic Data Validation
 

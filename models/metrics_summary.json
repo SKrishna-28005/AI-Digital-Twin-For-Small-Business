@@ -1,29 +1,33 @@
 {
   "Best_Model": "XGBoost",
   "XGBoost": {
-    "MAPE": 145859605.79,
-    "RMSE": 1363.56,
-    "MAE": 728.33,
-    "R2": 0.8892
+    "MAPE": 219988223.67,
+    "WMAPE": 6.61,
+    "RMSE": 1820.85,
+    "MAE": 784.49,
+    "R2": 0.9969
   },
   "Baselines": {
     "Naive_LastValue": {
-      "MAPE": 9834137752.33,
-      "RMSE": 4835.96,
-      "MAE": 3101.33,
-      "R2": -0.3943
+      "MAPE": 9747764301.13,
+      "WMAPE": 25.55,
+      "RMSE": 4855.91,
+      "MAE": 3030.37,
+      "R2": 0.9778
     },
     "Seasonal_Naive_7D": {
-      "MAPE": 3046767861.45,
-      "RMSE": 3594.69,
-      "MAE": 2366.55,
-      "R2": 0.2296
+      "MAPE": 2837037878.9,
+      "WMAPE": 21.4,
+      "RMSE": 4150.05,
+      "MAE": 2537.73,
+      "R2": 0.9838
     },
     "MovingAverage_7D": {
-      "MAPE": 9793359991.95,
-      "RMSE": 3543.77,
-      "MAE": 2540.1,
-      "R2": 0.2513
+      "MAPE": 9770586117.52,
+      "WMAPE": 22.04,
+      "RMSE": 3786.32,
+      "MAE": 2613.77,
+      "R2": 0.9865
     }
   },
   "Feature_Columns": [
@@ -51,6 +55,7 @@
     "price",
     "staff_count",
     "sales_momentum",
-    "promo_streak"
+    "promo_streak",
+    "source"
   ]
 }

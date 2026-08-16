@@ -56,6 +56,63 @@
       "affects": ["agent-sim", "agent-backend", "agent-frontend"],
       "references": ["docs/simulator/SIMULATOR_SPEC.md"],
       "status": "completed"
+    },
+    {
+      "id": "CL-006",
+      "timestamp": "2026-08-16T19:00:00+05:30",
+      "agent": "agent-data",
+      "type": "decision",
+      "summary": "XGBoost adopted as primary forecast model; real forecast() inference implemented",
+      "details": "Supersedes the LightGBM-primary decision (CL-003-era). Model retrained with a per-(source, store) chronological split and the `source` column added to FEATURE_COLS (26 features) to handle mixed-scale sources. Real-time forecast() is no longer a stub: it rebuilds features recursively per horizon day, uses metrics_summary.json WMAPE for proportional confidence bands, and falls back to a deterministic synthetic history for store ids not present in features.csv (demo businesses). Metrics: RMSE 1,820.85, WMAPE 6.61%, R2 0.9969.",
+      "affects": ["agent-backend", "agent-frontend", "agent-ops"],
+      "references": [
+        "src/forecasting/forecasting_engine.py",
+        "models/metrics_summary.json",
+        "docs/forecasting/MODEL_COMPARISON.md"
+      ],
+      "status": "completed"
+    },
+    {
+      "id": "CL-007",
+      "timestamp": "2026-08-16T19:00:00+05:30",
+      "agent": "agent-data",
+      "type": "decision",
+      "summary": "WMAPE adopted as primary accuracy metric",
+      "details": "Raw MAPE is unstable when the target mixes incommensurate sales scales (Rossmann volume units vs Walmart/UCI revenue, UCI negatives), producing values like 145M-219M. WMAPE (sum|err|/sum|actual|) is returned alongside MAPE and used for reportable accuracy and forecast confidence bands.",
+      "affects": ["agent-data", "agent-backend"],
+      "references": ["src/forecasting/forecasting_engine.py::calculate_metrics"],
+      "status": "completed"
+    },
+    {
+      "id": "CL-008",
+      "timestamp": "2026-08-16T20:00:00+05:30",
+      "agent": "agent-sim",
+      "type": "decision",
+      "summary": "Demo business configs recalibrated to daily SMB economics",
+      "details": "The original demo configs assumed monthly-scale costs (e.g. $3,000/day marketing, 18 staff) against forecast baselines of only ~$900/day for the cafe, producing deeply negative baseline profits in every demo scenario. Recalibrated base_marketing_spend, base_staff_count, wage_per_employee and fixed_costs to realistic daily figures (cafe ~$660/day, retail ~$950/day, D2C ~$1,020/day) so baseline profit is positive and thin-margin realistic. Staffing params set so capacity covers peak demand (staffing effect neutral at baseline, removed a ~16% overstaffing-boost artifact on D2C and peak-day understaffing penalties). Elasticity/lift params unchanged.",
+      "affects": ["agent-backend", "agent-frontend"],
+      "references": [
+        "src/simulator/simulator.py::DEFAULT_DEMO_BUSINESSES",
+        "docs/simulator/SIMULATOR_SPEC.md"
+      ],
+      "status": "completed"
+    },
+    {
+      "id": "CL-009",
+      "timestamp": "2026-08-16T21:30:00+05:30",
+      "agent": "agent-backend",
+      "type": "decision",
+      "summary": "FastAPI backend shipped with deterministic rule-based NL parser",
+      "details": "Implemented the full REST API from docs/API_SPEC.yaml under app/ (schemas.py, services.py, nl_parser.py, routers/{businesses,forecast,simulate,optimize,query}.py, main.py). Pydantic schemas mirror the spec exactly. The NL parser is rule-based and fully offline (no API key needed): it extracts action (simulate/optimize/forecast/compare/clarify), levers (price_change_pct, marketing_spend, staff_count) and horizon_days. A Gemini hook remains an option per decision #4; parser output shape matches the QueryResponse schema so an LLM path can replace parse_intent() without contract changes. Endpoint + NL tests added (tests/test_api.py, tests/test_nl_interface.py). FastAPI/uvicorn/pydantic already pinned in requirements.txt.",
+      "affects": ["agent-frontend", "agent-ops"],
+      "references": [
+        "docs/API_SPEC.yaml",
+        "app/main.py",
+        "app/nl_parser.py",
+        "tests/test_api.py",
+        "tests/test_nl_interface.py"
+      ],
+      "status": "completed"
     }
   ]
 }

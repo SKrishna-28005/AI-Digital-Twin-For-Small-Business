@@ -1,6 +1,6 @@
 # Data Feature Dictionary
 
-This document provides a comprehensive dictionary of all **25 engineered features** and operational variables used across the **AI Digital Twin** machine learning forecasting model ([src/forecasting/forecasting_engine.py](file:///d:/Project%201/AI-Digital-Twin-For-Small-Business/src/forecasting/forecasting_engine.py)) and feature engineering pipeline ([src/data/feature_engineering.py](file:///d:/Project%201/AI-Digital-Twin-For-Small-Business/src/data/feature_engineering.py)).
+This document provides a comprehensive dictionary of all **26 engineered features** and operational variables used across the **AI Digital Twin** machine learning forecasting model ([src/forecasting/forecasting_engine.py](../forecasting_engine.py)) and feature engineering pipeline ([src/data/feature_engineering.py](../../../../src/data/feature_engineering.py)).
 
 ---
 
@@ -74,19 +74,19 @@ These features represent controllable business levers and promotional events use
 
 ---
 
-## 🏷️ 6. Dataset Metadata Fields
+## 🏷️ 6. Source Metadata Feature
 
-| Feature Name | Data Type | Example Values | Description & Usage |
+| Feature Name | Data Type | Range | Description & Business Meaning |
 | :--- | :--- | :--- | :--- |
+| **`source`** | `int64` | $0 \dots 3$ | **Dataset origin tag** encoded for the model: `rossmann=0`, `walmart=1`, `uci=2`, `synthetic=3`. Lets the model learn each source's distinct sales scale/semantics (volume units vs. revenue) within one global model. |
 | **`store_id`** | `string` | `"1"`, `"uci_UK"`, `"syn_001"` | Unique identifier for each retail store or branch. |
 | **`region`** | `string` | `"North"`, `"South"`, `"a"`, `"b"` | Store regional cluster or physical store category. |
-| **`source`** | `string` | `"rossmann"`, `"walmart"`, `"uci"`, `"synthetic"` | Dataset origin tag ensuring source-level tracking and auditability. |
 
 ---
 
 ## 🔗 Feature Usage Summary in Codebase
 
-* **Feature Engineering Script**: [src/data/feature_engineering.py](file:///d:/Project%201/AI-Digital-Twin-For-Small-Business/src/data/feature_engineering.py)
-* **Model Training Script**: [src/forecasting/forecasting_engine.py](file:///d:/Project%201/AI-Digital-Twin-For-Small-Business/src/forecasting/forecasting_engine.py)
-* **Simulator Core**: [src/simulator/simulator.py](file:///d:/Project%201/AI-Digital-Twin-For-Small-Business/src/simulator/simulator.py)
-* **Processed Feature Matrix File**: [features.csv](file:///d:/Project%201/AI-Digital-Twin-For-Small-Business/features.csv)
+* **Feature Engineering Script**: [src/data/feature_engineering.py](../../../../src/data/feature_engineering.py)
+* **Model Training Script**: [src/forecasting/forecasting_engine.py](../../../../src/forecasting/forecasting_engine.py)
+* **Simulator Core**: [src/simulator/simulator.py](../../../../src/simulator/simulator.py)
+* **Processed Feature Matrix File**: [features.csv](../../features.csv)

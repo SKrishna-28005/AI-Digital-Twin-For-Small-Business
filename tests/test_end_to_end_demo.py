@@ -68,7 +68,7 @@ def mock_nl_parser(user_query: str, default_store_id: str = "demo_urban_cafe") -
         if match:
             parsed_intent["levers"]["marketing_spend"] = float(match.group(1).replace(",", ""))
         else:
-            parsed_intent["levers"]["marketing_spend"] = 5000.0
+            parsed_intent["levers"]["marketing_spend"] = 250.0
 
     if "staff" in query_lower or "hire" in query_lower or "employee" in query_lower:
         import re
@@ -241,11 +241,11 @@ def test_given_json_payload_runs_pipeline():
         "horizon_days": 30,
         "levers": {
             "price_change_pct": 10.0,
-            "marketing_spend_new": 4500.0,
+            "marketing_spend_new": 250.0,
             "staff_count_new": None
         },
         "calibrate_from_data": False,
-        "explanation_prompt": "Simulate outcome of +10% price hike and $4,500 marketing spend."
+        "explanation_prompt": "Simulate outcome of +10% price hike and $250 marketing spend."
     }
 
     res = execute_pipeline_from_json(payload)
@@ -258,6 +258,6 @@ def test_given_json_payload_runs_pipeline():
 
 
 if __name__ == "__main__":
-    demo_query = "What if I raise prices 10% and spend $5,000 on marketing?"
+    demo_query = "What if I raise prices 10% and spend $200 on marketing?"
     hydrate_features_and_run(demo_query)
 

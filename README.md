@@ -13,15 +13,15 @@ Type a question like *"What if I raise prices 10%?"* and instantly see the proje
 ## 🏗 Architecture
 
 ```
-User → Chat / Sliders → FastAPI → NL Parser (Gemini)
+User → Chat / Sliders → FastAPI → NL Parser (rule-based, Gemini-ready)
                                    ↓
-                            Forecasting Engine (LightGBM + Prophet)
+                         Forecasting Engine (XGBoost)
                                    ↓
-                            Decision‑Impact Simulator (transparent math)
+                         Decision‑Impact Simulator (transparent math)
                                    ↓
-                            Optimization Engine (SciPy / PuLP)
+                         Optimization Engine (SciPy / PuLP)
                                    ↓
-                            Dashboard (React + Recharts)
+                         Dashboard (React + Recharts)
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full system diagram.
@@ -50,13 +50,20 @@ pip install -r requirements.txt
 
 # Set up environment
 cp .env.example .env
-# Edit .env with your Gemini API key and database URL
+# Optional: add GEMINI_API_KEY to enable the LLM NL path (rule-based parser works without it)
 
-# Run data pipeline
-python data_pipeline.py
+# Run data pipeline (writes final_dataset.csv)
+python src/data/data_pipeline.py
+
+# Feature engineering (writes features.csv)
+python src/data/feature_engineering.py
+
+# Train the XGBoost model + refresh models/metrics_summary.json
+python src/forecasting/forecasting_engine.py
 
 # Start server
 uvicorn app.main:app --reload --port 8000
+# → http://localhost:8000/docs (interactive OpenAPI UI)
 ```
 
 ### Frontend
@@ -99,7 +106,7 @@ python scripts/seed_demo_businesses.py
 
 ```bash
 # Backend unit + integration tests
-pytest tests/ -v --cov=app
+pytest tests/ -v --cov=src
 
 # Frontend tests
 cd frontend/ && npm test
@@ -122,10 +129,8 @@ AI-Digital-Twin-For-Small-Business/
 │   ├── simulator/SIMULATOR_SPEC.md   # Decision-impact math specifications
 │   └── optimization/OPTIMIZATION_SPEC.md # SciPy & PuLP solver specifications
 ├── models/                           # Trained ML model artifacts
-│   ├── xgb_model.joblib              # Primary XGBoost forecast model
-│   ├── lgb_model.joblib              # Secondary LightGBM benchmark
-│   ├── prophet_model.pkl             # Additive Prophet baseline
-│   └── metrics_summary.json          # Benchmark evaluation metrics
+│   ├── xgb_model.joblib              # Primary XGBoost forecast model (gitignored; regenerate via src/forecasting)
+│   └── metrics_summary.json          # Benchmark evaluation metrics (WMAPE/RMSE/R²)
 ├── src/                              # Main Python Application Source
 │   ├── data/                         # [Role 1: Data & Feature Pipeline]
 │   │   ├── data_pipeline.py          # Ingests & aggregates 4 datasets
@@ -136,10 +141,20 @@ AI-Digital-Twin-For-Small-Business/
 │   │   └── simulator.py              # Elasticity, marketing lift & staffing math
 │   └── optimization/                 # [Role 2 & 3: Optimization Solver]
 │       └── optimizer.py              # Single-lever, multi-lever & budget allocation
+├── app/                              # [Role 3: FastAPI Backend]
+│   ├── main.py                       # App entry, CORS, /api/health
+│   ├── schemas.py                    # Pydantic models (mirror docs/API_SPEC.yaml)
+│   ├── services.py                   # Orchestrates forecast/simulate/optimize
+│   ├── nl_parser.py                  # Rule-based NL intent parser (Gemini-ready)
+│   └── routers/                      # businesses, forecast, simulate, optimize, query
 ├── tests/                            # Unit & Integration Test Suite
-│   ├── test_forecasting.py           # Feature engineering & model tests
+│   ├── test_forecasting.py           # Feature engineering, metrics, split & forecast API
 │   ├── test_simulator.py             # Ground-truth simulation math tests
-│   └── test_optimizer.py             # SciPy convergence tests
+│   ├── test_calibrator.py            # Elasticity/marketing calibration recovery & fallback
+│   ├── test_optimizer.py             # SciPy convergence & grid sweeps
+│   ├── test_api.py                   # FastAPI endpoint integration tests
+│   ├── test_nl_interface.py          # NL parser + /api/query mapping tests
+│   └── test_end_to_end_demo.py       # NL → forecast → simulate pipeline demo
 ├── requirements.txt                  # Python dependencies
 └── README.md                         # ← You are here
 ```
@@ -150,10 +165,10 @@ AI-Digital-Twin-For-Small-Business/
 |-------|-----------|
 | Frontend | React / Next.js + Recharts |
 | Backend | FastAPI (Python) |
-| Forecasting | LightGBM + Prophet |
+| Forecasting | XGBoost (primary), LightGBM/Prophet benchmarks |
 | Simulation | Python (NumPy / pandas) |
 | Optimization | SciPy / PuLP |
-| NL Interface | Gemini API (function‑calling) |
+| NL Interface | Rule-based intent parser (Gemini-ready) |
 | Database | Postgres (Supabase free) / SQLite |
 | Deploy | Vercel (frontend) + Render (backend) |
 
