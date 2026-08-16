@@ -113,6 +113,22 @@
         "tests/test_nl_interface.py"
       ],
       "status": "completed"
+    },
+    {
+      "id": "CL-010",
+      "timestamp": "2026-08-16T22:15:00+05:30",
+      "agent": "agent-frontend",
+      "type": "decision",
+      "summary": "Next.js frontend shipped against the real REST API",
+      "details": "Created frontend/ with Next.js 16 (App Router, Turbopack), Tailwind v4 and Recharts. Single-page dashboard: TopBar (business selector + API health pill), KpiCards (revenue/profit/volume deltas + lever breakdown), ForecastChart (Recharts confidence band + after-decision overlay line), LeverPanel (price/marketing/staff sliders remount-by-key on business change), ChatPanel (NL queries with quick prompts, dispatches simulate/optimize/forecast from /api/query), OptimizePanel (profit-curve bar chart + full-mix + budget allocation). Typed API client in lib/api.ts driven by NEXT_PUBLIC_API_BASE_URL (default http://localhost:8000). Verified via production build + live E2E smoke against the running backend.",
+      "affects": ["agent-ops", "agent-backend"],
+      "references": [
+        "frontend/app/page.tsx",
+        "frontend/components/ForecastChart.tsx",
+        "frontend/lib/api.ts",
+        "docs/API_SPEC.yaml"
+      ],
+      "status": "completed"
     }
   ]
 }

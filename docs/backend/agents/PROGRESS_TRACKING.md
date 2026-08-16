@@ -58,17 +58,17 @@
 
 ## Phase 4 — Frontend + Integration (Weeks 10–11)
 
-- [ ] Initialize Next.js project with design system
-- [ ] Build business selector landing page
-- [ ] Build KPI delta cards component
-- [ ] Build forecast chart (Recharts/Plotly)
-- [ ] Build chat interface component
-- [ ] Build lever sliders + simulation trigger
-- [ ] Build explanation panel
-- [ ] Build optimization profit curve chart
-- [ ] Implement responsive design
-- [ ] Add animations and micro‑interactions
-- [ ] End‑to‑end integration testing
+- [x] Initialize Next.js project with design system (`frontend/`, Next 16 + Tailwind v4 + Recharts)
+- [x] Build business selector landing page (`components/TopBar.tsx`)
+- [x] Build KPI delta cards component (`components/KpiCards.tsx`)
+- [x] Build forecast chart (`components/ForecastChart.tsx` — Recharts bands + decision overlay)
+- [x] Build chat interface component (`components/ChatPanel.tsx` — NL queries + quick prompts)
+- [x] Build lever sliders + simulation trigger (`components/LeverPanel.tsx`)
+- [x] Build explanation panel (assistant messages + explanation text under optimize/simulate)
+- [x] Build optimization profit curve chart (`components/OptimizePanel.tsx`)
+- [x] Implement responsive design (CSS grid: collapsible chat column on mobile)
+- [~] Add animations and micro‑interactions — basic hover/transition states present; polish pending
+- [x] End‑to‑end integration testing (backend + `next start` smoke: health, businesses, forecast, query)
 
 ## Phase 5 — Polish + Evaluation + Writing (Weeks 12–13)
 
@@ -104,3 +104,4 @@
 | 8 | **Per‑(source, store) chronological split** replaces the single global date split (prevents cross‑scale/leakage) | 2026‑08‑16 |
 | 9 | **Demo business configs recalibrated to daily SMB economics** — old cost params (~$3k/day marketing, 18 staff) exceeded forecast sales scale (~$900/day), producing absurd negative baseline profits | 2026‑08‑16 |
 | 10 | **FastAPI backend with rule‑based NL parser** — shipped `app/` (schemas, services, routers, main) + `app/nl_parser.py`; parser is deterministic/offline now, with a Gemini hook kept as an option (decision #4); Pydantic schemas mirror `docs/API_SPEC.yaml` | 2026‑08‑16 |
+| 11 | **Next.js frontend shipped against the real API** — `frontend/` (Next 16 + Tailwind v4 + Recharts): business selector, forecast chart w/ confidence band, KPI delta cards, lever sliders → /api/simulate, NL chat → /api/query (simulate/optimize/forecast), optimizer panel → /api/optimize (single/multi/budget). Verified end-to-end over HTTP with the live backend | 2026‑08‑16 |

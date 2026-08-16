@@ -71,8 +71,8 @@ uvicorn app.main:app --reload --port 8000
 ```bash
 cd frontend/
 npm install
-cp .env.example .env.local
-# Edit .env.local with your backend URL
+cp .env.local.example .env.local
+# Edit .env.local with your backend URL (default http://localhost:8000)
 
 npm run dev
 # → http://localhost:3000
@@ -155,6 +155,11 @@ AI-Digital-Twin-For-Small-Business/
 │   ├── test_api.py                   # FastAPI endpoint integration tests
 │   ├── test_nl_interface.py          # NL parser + /api/query mapping tests
 │   └── test_end_to_end_demo.py       # NL → forecast → simulate pipeline demo
+├── frontend/                         # [Role 3 & 4: React Dashboard] Next.js 16 + Tailwind v4 + Recharts
+│   ├── app/page.tsx                  # Single-page dashboard orchestrator
+│   ├── app/layout.tsx                # Root layout + metadata
+│   ├── components/                   # TopBar, KpiCards, ForecastChart, LeverPanel, ChatPanel, OptimizePanel
+│   └── lib/                          # api.ts (typed client) + types.ts + format.ts
 ├── requirements.txt                  # Python dependencies
 └── README.md                         # ← You are here
 ```
