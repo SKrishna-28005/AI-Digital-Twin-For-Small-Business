@@ -10,13 +10,14 @@ DEFAULT_DEMO_BUSINESSES = {
         "region": "North",
         "base_price": 12.50,
         "price_elasticity": -1.5,
-        "base_marketing_spend": 120.0,
+        "base_marketing_spend": 60.0,
         "marketing_max_lift": 0.35,
         "marketing_k": 0.0004,
-        "base_staff_count": 3,
+        "base_staff_count": 2,
         "staff_productivity": 45.0,
-        "wage_per_employee": 120.0,
-        "fixed_costs": 180.0
+        "wage_per_employee": 90.0,
+        "fixed_costs": 80.0,
+        "cogs_ratio": 0.30
     },
     "demo_suburban_retail": {
         "business_id": "demo_suburban_retail",
@@ -25,13 +26,14 @@ DEFAULT_DEMO_BUSINESSES = {
         "region": "South",
         "base_price": 45.00,
         "price_elasticity": -0.8,
-        "base_marketing_spend": 180.0,
+        "base_marketing_spend": 120.0,
         "marketing_max_lift": 0.20,
         "marketing_k": 0.0003,
         "base_staff_count": 3,
         "staff_productivity": 30.0,
-        "wage_per_employee": 140.0,
-        "fixed_costs": 350.0
+        "wage_per_employee": 120.0,
+        "fixed_costs": 220.0,
+        "cogs_ratio": 0.50
     },
     "demo_online_d2c": {
         "business_id": "demo_online_d2c",
@@ -40,13 +42,14 @@ DEFAULT_DEMO_BUSINESSES = {
         "region": "Global",
         "base_price": 29.99,
         "price_elasticity": -1.8,
-        "base_marketing_spend": 400.0,
+        "base_marketing_spend": 300.0,
         "marketing_max_lift": 0.40,
         "marketing_k": 0.0005,
         "base_staff_count": 2,
         "staff_productivity": 60.0,
         "wage_per_employee": 130.0,
-        "fixed_costs": 360.0
+        "fixed_costs": 260.0,
+        "cogs_ratio": 0.35
     }
 }
 
@@ -170,14 +173,21 @@ def simulate(
     base_cost = compute_costs(base_staff, base_marketing, wage, fixed)
     new_cost = compute_costs(staff_new, mkt_new, wage, fixed)
 
+    cogs_ratio = float(business_config.get("cogs_ratio", 0.30))
+    unit_cost = base_price * cogs_ratio
+
     for b_sales in base_arr:
         # Expected baseline volume units
         demand_units = b_sales / base_price if base_price > 0 else b_sales
         s_effect = compute_staffing_effect(staff_new, demand_units, prod)
 
         adj_s = b_sales * p_effect * m_effect * s_effect
-        adj_p = adj_s - new_cost
-        base_p = b_sales - base_cost
+        adj_units = demand_units * vol_mult * m_effect * s_effect
+        adj_cogs = adj_units * unit_cost
+        base_cogs = demand_units * unit_cost
+
+        adj_p = adj_s - new_cost - adj_cogs
+        base_p = b_sales - base_cost - base_cogs
 
         adjusted_sales.append(round(float(adj_s), 2))
         adjusted_profits.append(round(float(adj_p), 2))
@@ -203,7 +213,8 @@ def simulate(
         explanations.append(f"Marketing budget was {mkt_dir} by ${abs(mkt_diff):,.2f}, resulting in a {((m_effect-1)*100):+.1f}% marketing lift.")
     if staff_new != base_staff:
         staff_diff = staff_new - base_staff
-        explanations.append(f"Staffing was adjusted by {staff_diff:+d} employee(s).")
+        staff_disp = f"{int(staff_diff):+d}" if float(staff_diff).is_integer() else f"{staff_diff:+.1f}"
+        explanations.append(f"Staffing was adjusted by {staff_disp} employee(s).")
 
     explanation_str = " ".join(explanations) if explanations else "No decision levers modified; baseline forecast preserved."
 

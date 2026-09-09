@@ -46,6 +46,10 @@ export interface LeverEffects {
 }
 
 export interface SimulateResponse {
+  store_id?: string;
+  price_change_pct?: number;
+  marketing_spend?: number;
+  staff_count?: number;
   baseline_forecast: ForecastPoint[];
   adjusted_forecast: AdjustedForecastPoint[];
   kpi_deltas: KpiDeltas;

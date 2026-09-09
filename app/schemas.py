@@ -16,6 +16,7 @@ class Business(BaseModel):
     staff_productivity: float
     wage_per_employee: float
     fixed_costs: float
+    cogs_ratio: Optional[float] = 0.30
 
 
 class ForecastPoint(BaseModel):

@@ -140,6 +140,8 @@ def train_xgboost(train_df, val_df, test_df):
     model_path = os.path.join(MODELS_DIR, "xgb_model.joblib")
     joblib.dump(model, model_path)
     print(f"[XGBoost Best Model] Saved model to {model_path}")
+    global _CACHED_MODEL
+    _CACHED_MODEL = model
 
     return model, metrics, y_pred
 
@@ -195,13 +197,33 @@ def _error_band_fraction(recent_mean):
     return 0.15
 
 
+_CACHED_MODEL = None
+_STORE_HISTORY_CACHE = {}
+
+
+def _get_cached_model():
+    """Return in-memory cached XGBoost model or load from disk once."""
+    global _CACHED_MODEL
+    if _CACHED_MODEL is None:
+        xgb_path = os.path.join(MODELS_DIR, "xgb_model.joblib")
+        if os.path.exists(xgb_path):
+            _CACHED_MODEL = joblib.load(xgb_path)
+        else:
+            raise FileNotFoundError(f"XGBoost model file ({xgb_path}) not found. Train the model first.")
+    return _CACHED_MODEL
+
+
 def _load_store_history(store_id, num_days=365):
-    """Return (history_df, last_date, source_code) for a store.
+    """Return (history_df, last_date, source_code) for a store with in-memory caching.
 
     Uses the store's real history from features.csv when available; otherwise
     generates a deterministic synthetic history for the store id so that any
-    business (e.g. the demo businesses) can be forecast.
+    business (e.g. the demo businesses) can be forecast. Caches the result in memory
+    to avoid repeated disk reads of large CSVs.
     """
+    if store_id in _STORE_HISTORY_CACHE:
+        return _STORE_HISTORY_CACHE[store_id]
+
     levers = ["promo_flag", "holiday_flag", "marketing_spend", "price", "staff_count"]
     cols = ["date", "sales", "source", "promo_streak"] + levers
     features_csv = os.path.join(PROJECT_ROOT, "features.csv")
@@ -217,11 +239,13 @@ def _load_store_history(store_id, num_days=365):
             history = sub[keep].copy()
             history["date"] = pd.to_datetime(history["date"])
             src = str(sub["source"].iloc[-1])
-            return (
+            res = (
                 history.reset_index(drop=True),
                 history["date"].max(),
                 int(SOURCE_ENCODING.get(src, SOURCE_ENCODING["synthetic"])),
             )
+            _STORE_HISTORY_CACHE[store_id] = res
+            return res
 
     from src.data.data_pipeline import generate_synthetic
     from src.data.feature_engineering import create_features
@@ -231,11 +255,13 @@ def _load_store_history(store_id, num_days=365):
     synth["store_id"] = store_id
     history = create_features(synth, drop_na=True).sort_values("date").reset_index(drop=True)
     keep = [c for c in cols if c in history.columns]
-    return (
+    res = (
         history[keep].reset_index(drop=True),
         history["date"].max(),
         int(SOURCE_ENCODING["synthetic"]),
     )
+    _STORE_HISTORY_CACHE[store_id] = res
+    return res
 
 
 def _build_feature_row(date, sales_hist, levers, promo_streak, source_code):
@@ -275,8 +301,10 @@ def _build_feature_row(date, sales_hist, levers, promo_streak, source_code):
         row[f"rolling_std_{w}"] = float(window.std(ddof=1)) if window.size >= 2 else 0.0
 
     if n > 0:
-        ewm_series = pd.Series(sales_hist)
-        row["ewm_mean_7"] = float(ewm_series.ewm(span=7, min_periods=1).mean().iloc[-1])
+        s_arr = np.array(sales_hist, dtype=float)
+        # Vectorized EWM with span=7 matching pandas alpha=2/(7+1)=0.25
+        w_exp = (1.0 - 0.25) ** np.arange(len(s_arr))[::-1]
+        row["ewm_mean_7"] = float(np.dot(s_arr, w_exp) / np.sum(w_exp))
     else:
         row["ewm_mean_7"] = 0.0
 
@@ -302,12 +330,7 @@ def forecast(store_id="syn_001", horizon_days=30, start_date=None, sigma=None, c
     store id can be forecast. Feature rows are rebuilt recursively day-by-day,
     feeding each prediction back in as the newest observation.
     """
-    xgb_path = os.path.join(MODELS_DIR, "xgb_model.joblib")
-
-    if os.path.exists(xgb_path):
-        model = joblib.load(xgb_path)
-    else:
-        raise FileNotFoundError(f"XGBoost model file ({xgb_path}) not found. Train the model first.")
+    model = _get_cached_model()
 
     z = _z_score(confidence)
     history_df, last_date, source_code = _load_store_history(store_id)
@@ -326,7 +349,7 @@ def forecast(store_id="syn_001", horizon_days=30, start_date=None, sigma=None, c
     sales_hist = history_df["sales"].astype(float).tolist()
 
     if start_date is None:
-        start = last_date + pd.Timedelta(days=1)
+        start = pd.Timestamp.now().floor("D") + pd.Timedelta(days=1)
     else:
         start = pd.to_datetime(start_date)
 

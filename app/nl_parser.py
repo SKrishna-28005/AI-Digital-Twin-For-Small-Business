@@ -77,6 +77,8 @@ def parse_intent(query: str, default_store_id: str = "demo_urban_cafe") -> dict:
         "optimize", "best price", "maximize profit", "max profit", "optimal",
         "best marketing", "best budget", "marketing budget", "ad budget",
         "how much should", "maximize revenue", "highest profit",
+        "profit will be the max", "profit will be max", "maximum profit",
+        "max", "recommend", "suggestion", "inventory",
     ]):
         intent["action"] = "optimize"
     elif _has_any(q, ["compare", "vs", "versus", "side by side"]):

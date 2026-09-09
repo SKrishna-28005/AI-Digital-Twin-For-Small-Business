@@ -70,7 +70,15 @@ export default function OptimizePanel({ businessId, onOptimize, result, loading 
 
       {result && !loading && (
         <div className="space-y-3">
-          <p className="text-sm">{result.explanation}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium text-foreground">{result.explanation}</p>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+              <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+              </svg>
+              Simulated & applied to sliders
+            </span>
+          </div>
 
           {activeMode === "single_lever" && result.profit_curve.length > 0 && (
             <ProfitCurve result={result} />

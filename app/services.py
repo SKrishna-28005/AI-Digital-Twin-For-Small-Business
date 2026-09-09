@@ -60,6 +60,10 @@ def run_simulation(store_id: str, price_change_pct: float, marketing_spend, staf
     ]
 
     return {
+        "store_id": store_id,
+        "price_change_pct": price_change_pct,
+        "marketing_spend": marketing_spend if marketing_spend is not None else cfg["base_marketing_spend"],
+        "staff_count": staff_count if staff_count is not None else cfg["base_staff_count"],
         "baseline_forecast": base_fc,
         "adjusted_forecast": adjusted,
         "kpi_deltas": res["kpi_deltas"],
@@ -191,6 +195,20 @@ def run_query(query: str, store_id: str) -> dict:
             channels=None,
             horizon_days=horizon,
         )
+        detail = result.get("detail", {})
+        opt_price = detail.get("optimal_price_change_pct", 0.0)
+        opt_marketing = detail.get("optimal_marketing_spend")
+        opt_staff = detail.get("optimal_staff_count")
+
+        sim_res = run_simulation(
+            store_id=intent["store_id"],
+            price_change_pct=opt_price,
+            marketing_spend=opt_marketing,
+            staff_count=opt_staff,
+            horizon_days=horizon,
+        )
+        result["simulation"] = sim_res
+
         return {
             "parsed_action": action,
             "parsed_params": intent,

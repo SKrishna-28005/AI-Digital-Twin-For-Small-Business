@@ -1,11 +1,11 @@
 {
   "Best_Model": "XGBoost",
   "XGBoost": {
-    "MAPE": 219988223.67,
-    "WMAPE": 6.61,
-    "RMSE": 1820.85,
-    "MAE": 784.49,
-    "R2": 0.9969
+    "MAPE": 142199542.53,
+    "WMAPE": 6.31,
+    "RMSE": 1793.81,
+    "MAE": 748.3,
+    "R2": 0.997
   },
   "Baselines": {
     "Naive_LastValue": {

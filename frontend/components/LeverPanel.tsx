@@ -9,16 +9,43 @@ interface LeverPanelProps {
   business: Business | null;
   loading: boolean;
   onSimulate: (params: SimulateParams) => void;
+  price?: number;
+  marketing?: number | null;
+  staff?: number | null;
+  onPriceChange?: (v: number) => void;
+  onMarketingChange?: (v: number) => void;
+  onStaffChange?: (v: number) => void;
+  onReset?: () => void;
 }
 
-export default function LeverPanel({ business, loading, onSimulate }: LeverPanelProps) {
-  const [price, setPrice] = useState(0);
-  const [marketing, setMarketing] = useState<number | null>(
+export default function LeverPanel({
+  business,
+  loading,
+  onSimulate,
+  price: controlledPrice,
+  marketing: controlledMarketing,
+  staff: controlledStaff,
+  onPriceChange,
+  onMarketingChange,
+  onStaffChange,
+  onReset,
+}: LeverPanelProps) {
+  const [localPrice, setLocalPrice] = useState(0);
+  const [localMarketing, setLocalMarketing] = useState<number | null>(
     business?.base_marketing_spend ?? null,
   );
-  const [staff, setStaff] = useState<number | null>(
+  const [localStaff, setLocalStaff] = useState<number | null>(
     business?.base_staff_count ?? null,
   );
+
+  const price = controlledPrice !== undefined ? controlledPrice : localPrice;
+  const setPrice = onPriceChange ?? setLocalPrice;
+
+  const marketing = controlledMarketing !== undefined ? controlledMarketing : localMarketing;
+  const setMarketing = onMarketingChange ?? setLocalMarketing;
+
+  const staff = controlledStaff !== undefined ? controlledStaff : localStaff;
+  const setStaff = onStaffChange ?? setLocalStaff;
 
   if (!business) {
     return (
@@ -39,16 +66,22 @@ export default function LeverPanel({ business, loading, onSimulate }: LeverPanel
     });
   };
 
+  const handleReset = () => {
+    if (onReset) {
+      onReset();
+    } else {
+      setPrice(0);
+      setMarketing(business.base_marketing_spend);
+      setStaff(business.base_staff_count);
+    }
+  };
+
   return (
     <div className="card flex flex-col gap-4 p-5">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold">Decision levers</h3>
         <button
-          onClick={() => {
-            setPrice(0);
-            setMarketing(business.base_marketing_spend);
-            setStaff(business.base_staff_count);
-          }}
+          onClick={handleReset}
           className="text-xs font-medium text-accent hover:underline"
         >
           Reset

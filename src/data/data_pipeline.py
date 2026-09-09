@@ -1,3 +1,5 @@
+
+
 import os
 import pandas as pd
 import numpy as np
@@ -12,6 +14,11 @@ PACKAGE_DIR = os.path.abspath(os.path.dirname(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(PACKAGE_DIR, "..", ".."))
 
 
+# Exchange rate constants for currency standardization to USD ($)
+EUR_TO_USD = 1.18  # Historical average for Rossmann (2013-2015 EUR/USD)
+GBP_TO_USD = 1.55  # Historical average for UCI Retail (2009-2011 GBP/USD)
+
+
 def _conform(df):
     """Ensure DataFrame has exactly UNIFIED_COLUMNS."""
     for col in UNIFIED_COLUMNS:
@@ -21,7 +28,7 @@ def _conform(df):
 
 
 def load_rossmann():
-    """Load Rossmann store-sales and map to unified schema."""
+    """Load Rossmann store-sales, convert EUR to USD, and map to unified schema."""
     train_path = os.path.join(PROJECT_ROOT, "rossmann-store-sales", "train.csv")
     store_path = os.path.join(PROJECT_ROOT, "rossmann-store-sales", "store.csv")
     df = pd.read_csv(train_path, parse_dates=["Date"], low_memory=False)
@@ -30,7 +37,7 @@ def load_rossmann():
     out = pd.DataFrame({
         "date":            df["Date"],
         "store_id":        df["Store"].astype(str),
-        "sales":           df["Sales"],
+        "sales":           (df["Sales"] * EUR_TO_USD).round(2),
         "price":           np.nan,
         "promo_flag":      df["Promo"],
         "marketing_spend": np.nan,
@@ -39,7 +46,7 @@ def load_rossmann():
         "region":          df["StoreType"],
         "source":          "rossmann",
     })
-    print("[Rossmann] %d rows loaded." % len(out))
+    print("[Rossmann] %d rows loaded (normalized to USD)." % len(out))
     return _conform(out)
 
 
@@ -113,8 +120,8 @@ def load_uci():
     out = pd.DataFrame({
         "date":            df_daily["date"],
         "store_id":        df_daily["store_id"],
-        "sales":           df_daily["sales"],
-        "price":           df_daily["Price"],
+        "sales":           (df_daily["sales"] * GBP_TO_USD).round(2),
+        "price":           (df_daily["Price"] * GBP_TO_USD).round(2),
         "promo_flag":      np.nan,
         "marketing_spend": np.nan,
         "staff_count":     np.nan,
@@ -122,7 +129,7 @@ def load_uci():
         "region":          df_daily["Country"],
         "source":          "uci",
     })
-    print("[UCI]      %d rows loaded." % len(out))
+    print("[UCI]      %d rows loaded (normalized to USD)." % len(out))
     return _conform(out)
 
 

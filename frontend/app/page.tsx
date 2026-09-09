@@ -31,6 +31,10 @@ export default function Home() {
   const [optLoading, setOptLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [price, setPrice] = useState(0);
+  const [marketing, setMarketing] = useState<number | null>(null);
+  const [staff, setStaff] = useState<number | null>(null);
+
   const loadForecast = useCallback(async (storeId: string) => {
     const fc = await api.forecast(storeId, 30);
     setBaseline(fc);
@@ -47,7 +51,12 @@ export default function Home() {
         setBusinesses(list);
         const first = list[0];
         setBusiness(first ?? null);
-        if (first) await loadForecast(first.business_id);
+        if (first) {
+          setPrice(0);
+          setMarketing(first.base_marketing_spend);
+          setStaff(first.base_staff_count);
+          await loadForecast(first.business_id);
+        }
       } catch {
         if (!cancelled) setApiStatus("down");
       }
@@ -60,6 +69,9 @@ export default function Home() {
   const selectBusiness = async (businessId: string) => {
     const b = businesses.find((x) => x.business_id === businessId) ?? null;
     setBusiness(b);
+    setPrice(0);
+    setMarketing(b?.base_marketing_spend ?? null);
+    setStaff(b?.base_staff_count ?? null);
     setSim(null);
     setOpt(null);
     setError(null);
@@ -99,6 +111,55 @@ export default function Home() {
         ...extra,
       });
       setOpt(res);
+
+      // Automatically sync optimized levers to sliders and simulate decision on chart
+      if (mode === "single_lever" && extra?.lever === "price" && res.optimal_value != null) {
+        const optPrice = Math.round(res.optimal_value);
+        setPrice(optPrice);
+        await handleSimulate({
+          store_id: business.business_id,
+          price_change_pct: res.optimal_value,
+          marketing_spend: marketing ?? business.base_marketing_spend,
+          staff_count: staff ?? business.base_staff_count,
+          horizon_days: 30,
+        });
+      } else if (mode === "single_lever" && extra?.lever === "marketing" && res.optimal_value != null) {
+        const optMkt = Math.round(res.optimal_value);
+        setMarketing(optMkt);
+        await handleSimulate({
+          store_id: business.business_id,
+          price_change_pct: price,
+          marketing_spend: optMkt,
+          staff_count: staff ?? business.base_staff_count,
+          horizon_days: 30,
+        });
+      } else if (mode === "single_lever" && extra?.lever === "staffing" && res.optimal_value != null) {
+        const optStaff = Math.round(res.optimal_value);
+        setStaff(optStaff);
+        await handleSimulate({
+          store_id: business.business_id,
+          price_change_pct: price,
+          marketing_spend: marketing ?? business.base_marketing_spend,
+          staff_count: optStaff,
+          horizon_days: 30,
+        });
+      } else if (mode === "multi_lever" && res.detail) {
+        const d = res.detail;
+        const optPrice = typeof d.optimal_price_change_pct === "number" ? Math.round(d.optimal_price_change_pct) : price;
+        const optMkt = typeof d.optimal_marketing_spend === "number" ? Math.round(d.optimal_marketing_spend) : (marketing ?? business.base_marketing_spend);
+        const optStaff = typeof d.optimal_staff_count === "number" ? Math.round(d.optimal_staff_count) : (staff ?? business.base_staff_count);
+        setPrice(optPrice);
+        setMarketing(optMkt);
+        setStaff(optStaff);
+        await handleSimulate({
+          store_id: business.business_id,
+          price_change_pct: typeof d.optimal_price_change_pct === "number" ? d.optimal_price_change_pct : optPrice,
+          marketing_spend: optMkt,
+          staff_count: optStaff,
+          horizon_days: 30,
+        });
+      }
+
       return res;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Optimization failed");
@@ -124,8 +185,24 @@ export default function Home() {
       setSim(null);
     } else if (action === "simulate") {
       setSim(result as unknown as SimulateResponse);
+      const levers = (res.parsed_params as Record<string, unknown>)?.levers as Record<string, unknown> | undefined;
+      if (typeof levers?.price_change_pct === "number") setPrice(Math.round(levers.price_change_pct));
+      if (typeof levers?.marketing_spend === "number") setMarketing(Math.round(levers.marketing_spend));
+      if (typeof levers?.staff_count === "number") setStaff(Math.round(levers.staff_count));
     } else if (action === "optimize") {
-      setOpt(result as unknown as OptimizeResponse);
+      const optRes = result as unknown as OptimizeResponse;
+      setOpt(optRes);
+      if (optRes.detail) {
+        const d = optRes.detail;
+        if (typeof d.optimal_price_change_pct === "number") setPrice(Math.round(d.optimal_price_change_pct));
+        if (typeof d.optimal_marketing_spend === "number") setMarketing(Math.round(d.optimal_marketing_spend));
+        if (typeof d.optimal_staff_count === "number") setStaff(Math.round(d.optimal_staff_count));
+      } else if (typeof optRes.optimal_value === "number") {
+        setPrice(Math.round(optRes.optimal_value));
+      }
+      if ((result as Record<string, unknown>).simulation) {
+        setSim((result as Record<string, unknown>).simulation as SimulateResponse);
+      }
     }
 
     return { action, explanation: res.explanation };
@@ -188,6 +265,18 @@ export default function Home() {
               business={business}
               loading={simLoading}
               onSimulate={handleSimulate}
+              price={price}
+              marketing={marketing}
+              staff={staff}
+              onPriceChange={setPrice}
+              onMarketingChange={setMarketing}
+              onStaffChange={setStaff}
+              onReset={() => {
+                setPrice(0);
+                setMarketing(business?.base_marketing_spend ?? null);
+                setStaff(business?.base_staff_count ?? null);
+                setSim(null);
+              }}
             />
             <OptimizePanel
               businessId={business?.business_id ?? "your store"}
