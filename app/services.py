@@ -6,7 +6,7 @@ from src.optimization.optimizer import (
     optimize_multi_lever,
     optimize_budget_allocation,
 )
-from src.forecasting.forecasting_engine import forecast as run_forecast
+from src.forecasting.inference import forecast as run_forecast
 from app.nl_parser import parse_intent_with_llm
 
 

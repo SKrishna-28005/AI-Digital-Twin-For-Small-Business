@@ -4,8 +4,9 @@ import pandas as pd
 import numpy as np
 from src.data.feature_engineering import create_features
 from src.forecasting.forecasting_engine import (
-    calculate_metrics, split_chronological, forecast, FEATURE_COLS, _build_feature_row
+    calculate_metrics, split_chronological, FEATURE_COLS
 )
+from src.forecasting.inference import forecast, _build_feature_row
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MODEL_PATH = os.path.join(PROJECT_ROOT, "models", "xgb_model.joblib")

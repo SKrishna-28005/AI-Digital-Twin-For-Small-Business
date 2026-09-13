@@ -26,7 +26,8 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from src.forecasting.forecasting_engine import forecast, FEATURE_COLS
+from src.forecasting.forecasting_engine import FEATURE_COLS
+from src.forecasting.inference import forecast
 from src.simulator.simulator import simulate, DEFAULT_DEMO_BUSINESSES
 
 

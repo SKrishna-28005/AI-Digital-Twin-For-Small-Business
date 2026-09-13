@@ -1,33 +1,26 @@
 {
   "Best_Model": "XGBoost",
   "XGBoost": {
-    "MAPE": 142199542.53,
-    "WMAPE": 6.31,
-    "RMSE": 1793.81,
-    "MAE": 748.3,
-    "R2": 0.997
-  },
-  "Baselines": {
-    "Naive_LastValue": {
-      "MAPE": 9747764301.13,
-      "WMAPE": 25.55,
-      "RMSE": 4855.91,
-      "MAE": 3030.37,
-      "R2": 0.9778
+    "Train": {
+      "MAPE": 152178319.91,
+      "WMAPE": 5.14,
+      "RMSE": 1279.16,
+      "MAE": 600.82,
+      "R2": 0.9986
     },
-    "Seasonal_Naive_7D": {
-      "MAPE": 2837037878.9,
-      "WMAPE": 21.4,
-      "RMSE": 4150.05,
-      "MAE": 2537.73,
-      "R2": 0.9838
+    "Validation": {
+      "MAPE": 500805863.85,
+      "WMAPE": 7.51,
+      "RMSE": 2102.9,
+      "MAE": 892.49,
+      "R2": 0.9959
     },
-    "MovingAverage_7D": {
-      "MAPE": 9770586117.52,
-      "WMAPE": 22.04,
-      "RMSE": 3786.32,
-      "MAE": 2613.77,
-      "R2": 0.9865
+    "Test": {
+      "MAPE": 142199542.53,
+      "WMAPE": 6.31,
+      "RMSE": 1793.81,
+      "MAE": 748.3,
+      "R2": 0.997
     }
   },
   "Feature_Columns": [
