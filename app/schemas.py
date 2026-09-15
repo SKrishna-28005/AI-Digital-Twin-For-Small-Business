@@ -82,6 +82,7 @@ class OptimizeRequest(BaseModel):
     range_max: Optional[float] = None
     total_budget: Optional[float] = None
     channels: Optional[list[str]] = None
+    channel_params: Optional[dict[str, Any]] = None
     horizon_days: int = Field(default=30, ge=1, le=90)
 
 

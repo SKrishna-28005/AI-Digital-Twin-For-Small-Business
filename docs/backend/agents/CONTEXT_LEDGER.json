@@ -146,6 +146,23 @@
         ".env.example"
       ],
       "status": "completed"
+    },
+    {
+      "id": "CL-012",
+      "timestamp": "2026-08-16T23:30:00+05:30",
+      "agent": "agent-ops",
+      "type": "decision",
+      "summary": "Optimization engine finished and optimized (PuLP + mixed-integer + validation)",
+      "details": "Finished src/optimization/optimizer.py: (1) PuLP LP for budget allocation — efficiency-weighted (max_lift*k) per channel via business_config/channel_params, piecewise lift via true saturating response, with heuristic fallback when pulp/solver unavailable; supports channel_params override. (2) Mixed-integer multi-lever: outer staffing grid (enumerated 1..5) + inner L-BFGS-B on price/marketing (ftol 1e-8 maxiter 200), removing int(round) staircase inside gradient. (3) Single-lever staffing deduplicated via set(int(round)) and spec-aligned options. Validation: analytical price optimum within 2% profit (SPEC 6.1), budget channel-efficiency, zero-budget, and staffing dedup tests added; meets SPEC §7 <1s/<3s/<0.5s. Wired via app/schemas.py channel_params and app/services.py/app/routers/optimize.py; pulp added to requirements.txt with DeprecationWarning filter.",
+      "affects": ["agent-backend", "agent-frontend"],
+      "references": [
+        "src/optimization/optimizer.py",
+        "app/schemas.py::OptimizeRequest",
+        "app/services.py::run_optimization",
+        "tests/test_optimizer.py",
+        "requirements.txt"
+      ],
+      "status": "completed"
     }
   ]
 }

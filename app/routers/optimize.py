@@ -16,4 +16,5 @@ def optimize_levers(req: OptimizeRequest):
         total_budget=req.total_budget,
         channels=req.channels,
         horizon_days=req.horizon_days,
+        channel_params=req.channel_params,
     )

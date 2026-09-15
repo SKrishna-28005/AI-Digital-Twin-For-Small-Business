@@ -34,11 +34,13 @@ def _check_business(store_id: str) -> dict:
 def baseline_forecast(store_id: str, horizon_days: int) -> list[dict]:
     try:
         return run_forecast(store_id=store_id, horizon_days=horizon_days)
-    except FileNotFoundError:
+    except FileNotFoundError as e:
         raise HTTPException(
             status_code=503,
-            detail="Forecast model not trained. Run `python src/forecasting/forecasting_engine.py` first.",
+            detail=f"Forecast model not trained. Run `python src/forecasting/forecasting_engine.py` first. ({e})",
         )
+    except ValueError as e:
+        raise HTTPException(status_code=503, detail=str(e))
 
 
 def run_simulation(store_id: str, price_change_pct: float, marketing_spend, staff_count, horizon_days: int) -> dict:
@@ -81,6 +83,7 @@ def run_optimization(
     total_budget,
     channels,
     horizon_days: int,
+    channel_params=None,
 ) -> dict:
     cfg = _check_business(store_id)
     baseline_arr = [p["predicted_sales"] for p in baseline_forecast(store_id, horizon_days)]
@@ -134,7 +137,7 @@ def run_optimization(
     if mode == "budget_allocation":
         if total_budget is None:
             raise HTTPException(status_code=400, detail="budget_allocation requires total_budget")
-        res = optimize_budget_allocation(total_budget=total_budget, channels=channels, business_config=cfg)
+        res = optimize_budget_allocation(total_budget=total_budget, channels=channels, business_config=cfg, channel_params=channel_params)
         return {
             "mode": mode,
             "optimal_value": None,

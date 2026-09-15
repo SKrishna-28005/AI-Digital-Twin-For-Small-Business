@@ -64,8 +64,21 @@ def calculate_metrics(y_true, y_pred):
 
 
 def split_chronological(df, train_pct=0.70, val_pct=0.15):
-    """Chronologically split dataset into Train, Validation, and Test sets."""
-    group_cols = ["source", "store_id"] if "source" in df.columns else ["store_id"]
+    """Chronologically split dataset into Train, Validation, and Test sets.
+
+    The split is performed per (source, store_id) group (or on the whole
+    dataset when those columns are absent) so that every store keeps a
+    strictly time-ordered 70/15/15 split of its own history. This prevents
+    cross-store leakage and avoids the scale-mixing produced by a single
+    global date cut when sources span different date ranges.
+    """
+    df = df.copy()
+    df["date"] = pd.to_datetime(df["date"])
+
+    group_cols = [c for c in ["source", "store_id"] if c in df.columns]
+    if not group_cols:
+        df["__grp"] = 0
+        group_cols = ["__grp"]
 
     train_parts, val_parts, test_parts = [], [], []
     for _, grp in df.groupby(group_cols, sort=False):
@@ -85,13 +98,13 @@ def split_chronological(df, train_pct=0.70, val_pct=0.15):
         val_parts.append(grp[grp["date"].isin(dates[train_end:val_end])])
         test_parts.append(grp[grp["date"].isin(dates[val_end:])])
 
-    train_df = pd.concat(train_parts, ignore_index=True)
-    val_df = pd.concat(val_parts, ignore_index=True)
-    test_df = pd.concat(test_parts, ignore_index=True)
+    train_df = pd.concat(train_parts, ignore_index=True).drop(columns=["__grp"], errors="ignore") if train_parts else pd.DataFrame()
+    val_df = pd.concat(val_parts, ignore_index=True).drop(columns=["__grp"], errors="ignore") if val_parts else pd.DataFrame()
+    test_df = pd.concat(test_parts, ignore_index=True).drop(columns=["__grp"], errors="ignore") if test_parts else pd.DataFrame()
 
-    return train_df.sort_values("date").reset_index(drop=True), \
-        val_df.sort_values("date").reset_index(drop=True), \
-        test_df.sort_values("date").reset_index(drop=True)
+    return train_df.sort_values("date").reset_index(drop=True) if not train_df.empty else train_df, \
+        val_df.sort_values("date").reset_index(drop=True) if not val_df.empty else val_df, \
+        test_df.sort_values("date").reset_index(drop=True) if not test_df.empty else test_df
 
 
 def train_xgboost(train_df, val_df, test_df):

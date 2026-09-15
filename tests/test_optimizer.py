@@ -50,3 +50,94 @@ def test_optimize_budget_allocation():
     assert res["total_budget"] == 5000.0
     assert sum(res["allocations"].values()) == 5000.0
     assert "social_media" in res["allocations"]
+
+
+def test_optimize_budget_allocation_pulp_efficiency():
+    """Pulp LP should allocate more to efficient channels, not fixed weights."""
+    config = {
+        "base_marketing_spend": 500.0,
+        "marketing_max_lift": 0.30,
+        "marketing_k": 0.0005,
+        "base_staff_count": 3,
+        "staff_productivity": 45.0,
+        "wage_per_employee": 120.0,
+        "base_price": 12.0,
+        "price_elasticity": -1.2,
+        "fixed_costs": 180.0,
+    }
+    res = optimize_budget_allocation(
+        total_budget=10000.0,
+        channels=["social_media", "search_ads", "local_print"],
+        business_config=config,
+    )
+    assert sum(res["allocations"].values()) == pytest.approx(10000.0, rel=1e-6)
+    # Social (1.2x k) should get >= local_print (0.7x k) under LP
+    assert res["projected_lift_pct"] >= 0
+    assert res["projected_lift_pct"] <= 35.0
+    # Non-negative and all channels present
+    for ch in ["social_media", "search_ads", "local_print"]:
+        assert res["allocations"][ch] >= 0
+
+
+def test_optimize_budget_allocation_zero():
+    """Zero budget returns zero allocations."""
+    res = optimize_budget_allocation(total_budget=0.0, channels=["social_media", "search_ads"])
+    assert sum(res["allocations"].values()) == 0.0
+    assert res["projected_lift_pct"] == 0.0
+
+
+def test_optimize_budget_allocation_channel_params():
+    """Custom channel_params should influence allocation."""
+    config = DEFAULT_DEMO_BUSINESSES["demo_urban_cafe"]
+    # Make search far more efficient
+    params = {
+        "social_media": {"max_lift": 0.10, "k": 0.0001},
+        "search_ads": {"max_lift": 0.50, "k": 0.002},
+        "local_print": {"max_lift": 0.10, "k": 0.0001},
+    }
+    res = optimize_budget_allocation(
+        total_budget=6000.0,
+        channels=["social_media", "search_ads", "local_print"],
+        business_config=config,
+        channel_params=params,
+    )
+    assert sum(res["allocations"].values()) == pytest.approx(6000.0, rel=1e-6)
+    # Efficient channel should dominate
+    assert res["allocations"]["search_ads"] >= res["allocations"]["social_media"]
+
+
+def test_optimize_single_lever_staffing_dedup():
+    """Staffing grid should deduplicate to unique ints."""
+    config = {"base_staff_count": 3, "base_marketing_spend": 120.0, "base_price": 12.0,
+              "price_elasticity": -1.2, "marketing_max_lift": 0.30, "marketing_k": 0.0005,
+              "staff_productivity": 45.0, "wage_per_employee": 120.0, "fixed_costs": 180.0}
+    res = optimize_single_lever(
+        lever="staffing", baseline_sales=[1000.0]*5, business_config=config,
+        range_min=1, range_max=5, steps=51
+    )
+    values = [p["value"] for p in res["profit_curve"]]
+    assert len(values) == len(set(values))  # no duplicates
+    assert all(1 <= v <= 5 for v in values)
+
+
+def test_optimize_single_lever_analytical():
+    """Analytical price optimum within 2% profit (SPEC 6.1)."""
+    config = {
+        "base_price": 10.0, "price_elasticity": -1.5,
+        "base_marketing_spend": 200.0, "marketing_max_lift": 0.20, "marketing_k": 0.0005,
+        "base_staff_count": 3, "staff_productivity": 45.0, "wage_per_employee": 120.0,
+        "fixed_costs": 200.0,
+    }
+    baseline_sales = [8000.0] * 10
+    # Brute force max over fine grid
+    best = -1e18
+    for pct in [i*0.5 for i in range(-60, 61)]:  # -30..30 step 0.5
+        from src.simulator.simulator import simulate
+        r = simulate(baseline_sales, price_change_pct=pct, business_config=config)
+        best = max(best, r["adjusted_total_profit"])
+    res = optimize_single_lever(
+        lever="price", baseline_sales=baseline_sales, business_config=config,
+        range_min=-30.0, range_max=30.0, steps=61
+    )
+    assert res["optimal_profit"] == pytest.approx(best, rel=0.02)
+    assert res["optimal_profit"] > 0

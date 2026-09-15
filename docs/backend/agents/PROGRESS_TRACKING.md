@@ -39,10 +39,10 @@
 
 ## Phase 3 — Optimizer + NL Interface (Weeks 8–9)
 
-- [x] Implement single‑lever optimizer (grid search)
-- [x] Implement multi‑lever optimizer (SciPy L‑BFGS‑B)
-- [~] Implement budget allocation optimizer — currently a fixed‑weight heuristic; PuLP pending (decision #8)
-- [x] Validate optimizer against analytical optimum
+- [x] Implement single‑lever optimizer (grid search, 61/50/21 steps, deduplicated staffing)
+- [x] Implement multi‑lever optimizer (SciPy L‑BFGS‑B, mixed-integer via outer staffing grid, ftol 1e-8 maxiter 200)
+- [x] Implement budget allocation optimizer — PuLP LP (efficiency-weighted) with heuristic fallback; `pulp` in `requirements.txt` (decision #8)
+- [x] Validate optimizer against analytical optimum (2% profit, SPEC 6.1)
 - [x] Set up FastAPI project scaffold (`app/`)
 - [x] Implement `/api/health` endpoint
 - [x] Implement `/api/businesses` endpoint
@@ -106,3 +106,4 @@
 | 10 | **FastAPI backend with rule‑based NL parser** — shipped `app/` (schemas, services, routers, main) + `app/nl_parser.py`; parser is deterministic/offline now, with a Gemini hook kept as an option (decision #4); Pydantic schemas mirror `docs/API_SPEC.yaml` | 2026‑08‑16 |
 | 11 | **Next.js frontend shipped against the real API** — `frontend/` (Next 16 + Tailwind v4 + Recharts): business selector, forecast chart w/ confidence band, KPI delta cards, lever sliders → /api/simulate, NL chat → /api/query (simulate/optimize/forecast), optimizer panel → /api/optimize (single/multi/budget). Verified end-to-end over HTTP with the live backend | 2026‑08‑16 |
 | 12 | **Gemini LLM path implemented with deterministic fallback** — `parse_intent_with_llm` in `app/nl_parser.py` uses gemini-2.5-flash (free tier) via `google-genai` when `GEMINI_API_KEY` is set; on any failure (no key/package, network, bad JSON) it falls back to the rule-based parser, so `/api/query` never breaks. LLM only extracts intent; numbers stay deterministic (decision #4) | 2026‑08‑16 |
+| 13 | **Optimization engine finished & optimized** — `pulp` LP for budget allocation (channel efficiency-weighted, piecewise lift, heuristic fallback), mixed-integer multi-lever (outer staffing grid + inner L-BFGS-B ftol 1e-8 maxiter 200), deduplicated staffing grid, analytical 2% validation; meets SPEC §7 <1s/<3s/<0.5s | 2026‑08‑16 |
