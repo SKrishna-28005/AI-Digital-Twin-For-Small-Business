@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0b0c0e;
+  --background: #090a0c;
   --surface: #131417;
   --surface-2: #191b1f;
   --foreground: #ededf0;
@@ -42,7 +42,6 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  background-image: radial-gradient(60rem 40rem at 50% -25%, rgba(255, 255, 255, 0.035), transparent 70%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }

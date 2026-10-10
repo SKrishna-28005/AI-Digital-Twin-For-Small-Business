@@ -12,7 +12,7 @@ interface TopBarProps {
 
 export default function TopBar({ businesses, business, onSelect, apiStatus }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background">
+    <header className="sticky top-0 z-30 border-b border-white/5 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface-2">

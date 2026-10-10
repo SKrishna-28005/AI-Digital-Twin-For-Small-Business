@@ -59,12 +59,14 @@ export default function PricingPage() {
             return (
               <div
                 key={plan.id}
-                className={`card card-hover relative flex flex-col p-6 ${
-                  popular ? "border-border-strong" : ""
+                className={`card relative flex flex-col p-8 transition-all duration-300 hover:-translate-y-1 ${
+                  popular 
+                    ? "border-accent ring-1 ring-accent shadow-[0_0_40px_-15px_rgba(110,155,255,0.4)] scale-105 z-10" 
+                    : "border-white/5 shadow-xl hover:shadow-2xl"
                 }`}
               >
                 {popular && (
-                  <span className="chip absolute -top-3 left-6" style={{ background: "var(--accent-soft)", color: "var(--accent)", borderColor: "transparent" }}>
+                  <span className="chip absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 font-bold shadow-lg" style={{ background: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent)" }}>
                     Most popular
                   </span>
                 )}

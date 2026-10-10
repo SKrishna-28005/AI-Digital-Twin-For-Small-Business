@@ -144,8 +144,9 @@ export default function BillingPage() {
           </div>
         )}
 
-        <section className="card mt-6 p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+        <section className="card mt-6 p-8 shadow-xl border-white/5 relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none" />
+          <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs uppercase tracking-wide text-muted">Current plan</p>
               <div className="mt-1 flex items-center gap-2">
@@ -199,7 +200,9 @@ export default function BillingPage() {
           )}
         </section>
 
-        <section className="card mt-6 p-6">
+        <section className="card mt-6 p-8 shadow-xl border-white/5 relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none" />
+          <div className="relative z-10">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold">Payment methods</h3>
             <button onClick={() => setAddOpen(true)} className="btn btn-ghost">
@@ -234,9 +237,12 @@ export default function BillingPage() {
               </div>
             ))}
           </div>
+          </div>
         </section>
 
-        <section className="card mt-6 p-6">
+        <section className="card mt-6 p-8 shadow-xl border-white/5 relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-b from-white/[0.03] to-transparent pointer-events-none" />
+          <div className="relative z-10">
           <h3 className="text-sm font-semibold">Invoices</h3>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -274,6 +280,7 @@ export default function BillingPage() {
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
         </section>
       </main>

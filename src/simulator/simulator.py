@@ -93,8 +93,9 @@ def compute_staffing_effect(staff_count: int, demand_units: float, productivity:
 
     capacity = staff_count * productivity
     if capacity < demand_units:
-        # Understaffing penalty (unmet demand)
-        return capacity / demand_units
+        # Soft cap (prevents flat lines): handle capacity + 20% of excess via rushing
+        served = capacity + (demand_units - capacity) * 0.2
+        return served / demand_units
     elif capacity > 1.1 * demand_units:
         # Overstaffing minor boost (service quality) with diminishing returns
         return 1.0 + 0.02 * ((capacity / demand_units) - 1.1)
@@ -178,13 +179,18 @@ def simulate(
 
     for b_sales in base_arr:
         # Expected baseline volume units
-        demand_units = b_sales / base_price if base_price > 0 else b_sales
-        s_effect = compute_staffing_effect(staff_new, demand_units, prod)
+        base_demand_units = b_sales / base_price if base_price > 0 else b_sales
+        
+        # New demand units before staffing constraints
+        new_demand_units = base_demand_units * vol_mult * m_effect
+        
+        s_effect = compute_staffing_effect(staff_new, new_demand_units, prod)
 
-        adj_s = b_sales * p_effect * m_effect * s_effect
-        adj_units = demand_units * vol_mult * m_effect * s_effect
+        adj_units = new_demand_units * s_effect
+        adj_s = adj_units * price_new
+        
         adj_cogs = adj_units * unit_cost
-        base_cogs = demand_units * unit_cost
+        base_cogs = base_demand_units * unit_cost
 
         adj_p = adj_s - new_cost - adj_cogs
         base_p = b_sales - base_cost - base_cogs
@@ -233,7 +239,7 @@ def simulate(
         "lever_effects": {
             "price_effect": round(p_effect, 4),
             "marketing_effect": round(m_effect, 4),
-            "staffing_effect": round(float(np.mean([compute_staffing_effect(staff_new, b/base_price, prod) for b in base_arr])), 4)
+            "staffing_effect": round(float(np.mean([compute_staffing_effect(staff_new, (b/base_price if base_price > 0 else b) * vol_mult * m_effect, prod) for b in base_arr])), 4)
         },
         "explanation": explanation_str
     }
