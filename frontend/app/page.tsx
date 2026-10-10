@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { fmtMoney } from "@/lib/format";
 import type {
   Business,
   ForecastResponse,
@@ -19,6 +22,24 @@ import OptimizePanel from "@/components/OptimizePanel";
 import TopBar from "@/components/TopBar";
 
 export default function Home() {
+  const router = useRouter();
+  const { user, loading: authLoading, isActive, subscription } = useAuth();
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
+    if (subscription?.status === "pending") {
+      router.replace("/billing");
+      return;
+    }
+    if (!isActive) {
+      router.replace("/pricing");
+    }
+  }, [authLoading, user, isActive, subscription?.status, router]);
+
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [business, setBusiness] = useState<Business | null>(null);
   const [apiStatus, setApiStatus] = useState<"ok" | "down" | "checking">("checking");
@@ -41,6 +62,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (authLoading || !user || !isActive) return;
     let cancelled = false;
     (async () => {
       try {
@@ -64,7 +86,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [loadForecast]);
+  }, [authLoading, user, isActive, loadForecast]);
 
   const selectBusiness = async (businessId: string) => {
     const b = businesses.find((x) => x.business_id === businessId) ?? null;
@@ -208,8 +230,16 @@ export default function Home() {
     return { action, explanation: res.explanation };
   };
 
+  if (authLoading || !user || !isActive) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-muted">
+        Loading your workspace…
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-10">
+    <div className="flex min-h-screen flex-col">
       <TopBar
         businesses={businesses}
         business={business}
@@ -217,76 +247,105 @@ export default function Home() {
         apiStatus={apiStatus}
       />
 
-      {error && (
-        <div className="mb-4 rounded-lg bg-bad-soft px-4 py-2.5 text-sm text-bad">
-          {error}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[380px_1fr]">
-        <div className="flex flex-col gap-4">
-          <ChatPanel businessId={business?.business_id ?? "your store"} onSend={handleChat} />
-        </div>
-
-        <div className="flex flex-col gap-4">
-          {sim ? (
-            <KpiCards
-              revenuePct={sim.kpi_deltas.revenue_change_pct}
-              profitPct={sim.kpi_deltas.profit_change_pct}
-              volumePct={sim.kpi_deltas.volume_change_pct}
-              leverEffects={sim.lever_effects}
-            />
-          ) : (
-            <div className="card flex flex-wrap items-center gap-2 p-3 text-xs text-muted">
-              <span className="font-semibold text-foreground">Tune the levers and hit Simulate</span>
-              <span className="chip">Revenue</span>
-              <span className="chip">Profit</span>
-              <span className="chip">Volume — position your forecast, or ask a question in chat</span>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-12 pt-6">
+        <section className="animate-in mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="chip mb-3">Digital Twin · What-if analysis</span>
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              {business?.name ?? "Your business"}{" "}
+              <span className="text-muted">decision cockpit</span>
+            </h2>
+            <p className="mt-1.5 max-w-2xl text-sm text-muted">
+              Forecast daily demand, then test price, marketing and staffing changes
+              before you commit a single rupee.
+            </p>
+          </div>
+          {business && (
+            <div className="flex flex-wrap gap-2">
+              <span className="chip">Price {fmtMoney(business.base_price)}</span>
+              <span className="chip">Marketing {fmtMoney(business.base_marketing_spend)}/day</span>
+              <span className="chip">Staff {business.base_staff_count}</span>
             </div>
           )}
+        </section>
 
-          <div className="card p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold">
-                {business?.name ?? "Loading…"} — daily baseline forecast
-              </h3>
-              {sim && <span className="chip">after decision</span>}
-            </div>
-            {baseline ? (
-              <ForecastChart baseline={baseline.forecast} adjusted={sim?.adjusted_forecast ?? null} />
-            ) : (
-              <p className="text-sm text-muted">Loading forecast…</p>
-            )}
+        {error && (
+          <div
+            className="mb-4 rounded-lg border px-4 py-2.5 text-sm"
+            style={{ background: "var(--bad-soft)", color: "var(--bad)", borderColor: "rgba(248,113,113,0.25)" }}
+          >
+            {error}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[380px_1fr]">
+          <div className="flex flex-col gap-4">
+            <ChatPanel businessId={business?.business_id ?? "your store"} onSend={handleChat} />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            <LeverPanel
-              key={business?.business_id ?? "none"}
-              business={business}
-              loading={simLoading}
-              onSimulate={handleSimulate}
-              price={price}
-              marketing={marketing}
-              staff={staff}
-              onPriceChange={setPrice}
-              onMarketingChange={setMarketing}
-              onStaffChange={setStaff}
-              onReset={() => {
-                setPrice(0);
-                setMarketing(business?.base_marketing_spend ?? null);
-                setStaff(business?.base_staff_count ?? null);
-                setSim(null);
-              }}
-            />
-            <OptimizePanel
-              businessId={business?.business_id ?? "your store"}
-              onOptimize={handleOptimize}
-              result={opt}
-              loading={optLoading}
-            />
+          <div className="flex flex-col gap-4">
+            {sim ? (
+              <KpiCards
+                revenuePct={sim.kpi_deltas.revenue_change_pct}
+                profitPct={sim.kpi_deltas.profit_change_pct}
+                volumePct={sim.kpi_deltas.volume_change_pct}
+                leverEffects={sim.lever_effects}
+              />
+            ) : (
+              <div className="card flex flex-wrap items-center gap-2 p-3 text-xs text-muted">
+                <span className="font-semibold text-foreground">Tune the levers and hit Simulate</span>
+                <span className="chip">Revenue</span>
+                <span className="chip">Profit</span>
+                <span>— position your forecast, or ask a question in chat</span>
+              </div>
+            )}
+
+            <div className="card card-hover p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-semibold">
+                  {business?.name ?? "Loading…"} — daily baseline forecast
+                </h3>
+                {sim && <span className="chip">after decision</span>}
+              </div>
+              {baseline ? (
+                <ForecastChart baseline={baseline.forecast} adjusted={sim?.adjusted_forecast ?? null} />
+              ) : (
+                <div className="grid gap-2 py-6">
+                  <div className="skeleton h-4 w-40" />
+                  <div className="skeleton h-48 w-full" />
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              <LeverPanel
+                key={business?.business_id ?? "none"}
+                business={business}
+                loading={simLoading}
+                onSimulate={handleSimulate}
+                price={price}
+                marketing={marketing}
+                staff={staff}
+                onPriceChange={setPrice}
+                onMarketingChange={setMarketing}
+                onStaffChange={setStaff}
+                onReset={() => {
+                  setPrice(0);
+                  setMarketing(business?.base_marketing_spend ?? null);
+                  setStaff(business?.base_staff_count ?? null);
+                  setSim(null);
+                }}
+              />
+              <OptimizePanel
+                businessId={business?.business_id ?? "your store"}
+                onOptimize={handleOptimize}
+                result={opt}
+                loading={optLoading}
+              />
+            </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -77,12 +77,19 @@ export default function LeverPanel({
   };
 
   return (
-    <div className="card flex flex-col gap-4 p-5">
+    <div className="card flex flex-col gap-5 p-5">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Decision levers</h3>
+        <div className="flex items-center gap-2">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-accent-soft text-accent">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              <path d="M4 21v-6M4 9V3M12 21v-9M12 6V3M20 21v-3M20 12V3M1 15h6M9 6h6M17 18h6" />
+            </svg>
+          </span>
+          <h3 className="text-sm font-semibold">Decision levers</h3>
+        </div>
         <button
           onClick={handleReset}
-          className="text-xs font-medium text-accent hover:underline"
+          className="text-xs font-medium text-accent transition hover:text-white hover:underline"
         >
           Reset
         </button>
@@ -121,12 +128,17 @@ export default function LeverPanel({
         hint={`Baseline ${business.base_staff_count} staff`}
       />
 
-      <button
-        onClick={handleSimulate}
-        disabled={loading}
-        className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-      >
-        {loading ? "Simulating…" : "Simulate decision"}
+      <button onClick={handleSimulate} disabled={loading} className="btn btn-primary w-full py-3 text-sm">
+        {loading ? (
+          "Simulating…"
+        ) : (
+          <>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+            Simulate decision
+          </>
+        )}
       </button>
     </div>
   );
@@ -145,10 +157,12 @@ interface SliderRowProps {
 
 function SliderRow({ label, value, display, min, max, step, hint, onChange }: SliderRowProps) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between">
         <span className="text-sm font-medium">{label}</span>
-        <span className="text-sm font-semibold text-accent">{display}</span>
+        <span className="rounded-md bg-accent-soft px-2 py-0.5 text-sm font-semibold text-accent">
+          {display}
+        </span>
       </div>
       <input
         type="range"
@@ -157,7 +171,6 @@ function SliderRow({ label, value, display, min, max, step, hint, onChange }: Sl
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-2 w-full cursor-pointer accent-indigo-600"
       />
       <span className="text-[11px] text-muted">{hint}</span>
     </div>

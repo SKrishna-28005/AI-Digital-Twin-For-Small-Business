@@ -1,36 +1,19 @@
-"""Service layer: orchestrates forecast / simulate / optimize engines for the API."""
+"""Service layer: orchestrates forecast / simulate / optimize engines for the API.
+
+All decision endpoints are tenant-scoped: the caller resolves an owned business
+and passes its configuration in explicitly (see app/routers/*).
+"""
 import re
 
 from fastapi import HTTPException
-from src.simulator.simulator import DEFAULT_DEMO_BUSINESSES, simulate
 from src.optimization.optimizer import (
-    optimize_single_lever,
-    optimize_multi_lever,
     optimize_budget_allocation,
+    optimize_multi_lever,
+    optimize_single_lever,
 )
+from src.simulator.simulator import simulate
 from src.forecasting.inference import forecast as run_forecast
 from app.nl_parser import parse_intent_with_llm
-
-
-def get_businesses() -> list[dict]:
-    return [cfg for cfg in DEFAULT_DEMO_BUSINESSES.values()]
-
-
-def get_business(business_id: str) -> dict:
-    cfg = DEFAULT_DEMO_BUSINESSES.get(business_id)
-    if cfg is None:
-        raise HTTPException(status_code=404, detail=f"Business not found: {business_id}")
-    return cfg
-
-
-def _check_business(store_id: str) -> dict:
-    cfg = DEFAULT_DEMO_BUSINESSES.get(store_id)
-    if cfg is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Unknown business '{store_id}'. Known businesses: {list(DEFAULT_DEMO_BUSINESSES)}",
-        )
-    return cfg
 
 
 def baseline_forecast(store_id: str, horizon_days: int) -> list[dict]:
@@ -45,8 +28,15 @@ def baseline_forecast(store_id: str, horizon_days: int) -> list[dict]:
         raise HTTPException(status_code=503, detail=str(e))
 
 
-def run_simulation(store_id: str, price_change_pct: float, marketing_spend, staff_count, horizon_days: int) -> dict:
-    cfg = _check_business(store_id)
+def run_simulation(
+    store_id: str,
+    price_change_pct: float,
+    marketing_spend,
+    staff_count,
+    horizon_days: int,
+    business_config: dict,
+) -> dict:
+    cfg = business_config
     base_fc = baseline_forecast(store_id, horizon_days)
     baseline_arr = [p["predicted_sales"] for p in base_fc]
 
@@ -85,11 +75,12 @@ def run_optimization(
     total_budget,
     channels,
     horizon_days: int,
+    business_config: dict,
     channel_params=None,
     min_share=None,
     max_share=None,
 ) -> dict:
-    cfg = _check_business(store_id)
+    cfg = business_config
     baseline_arr = [p["predicted_sales"] for p in baseline_forecast(store_id, horizon_days)]
 
     if mode == "single_lever":
@@ -207,15 +198,14 @@ def _detect_budget_request(query: str, levers: dict):
     return {"total_budget": total, "channels": channels or None}
 
 
-def run_query(query: str, store_id: str) -> dict:
+def run_query(query: str, store_id: str, business_config: dict) -> dict:
     intent = parse_intent_with_llm(query, default_store_id=store_id)
     action = intent["action"]
     levers = intent.get("levers", {})
     horizon = intent.get("horizon_days", 30)
-    known = list(DEFAULT_DEMO_BUSINESSES)
 
-    if intent.get("store_id", store_id) not in known and action != "forecast":
-        intent["store_id"] = store_id
+    # Tenant scope: a query only ever acts on the caller's selected business.
+    intent["store_id"] = store_id
 
     if action == "clarify" or action == "compare":
         return {
@@ -229,29 +219,30 @@ def run_query(query: str, store_id: str) -> dict:
         }
 
     if action == "forecast":
-        result = baseline_forecast(intent["store_id"], horizon)
+        result = baseline_forecast(store_id, horizon)
         return {
             "parsed_action": action,
             "parsed_params": intent,
             "result": {
-                "store_id": intent["store_id"],
+                "store_id": store_id,
                 "model": "xgboost",
                 "horizon_days": horizon,
                 "forecast": result,
             },
-            "explanation": f"Baseline {horizon}-day forecast for {intent['store_id']}.",
+            "explanation": f"Baseline {horizon}-day forecast for {store_id}.",
         }
 
     if action == "optimize":
         budget_req = _detect_budget_request(query, levers)
         if budget_req is not None:
             budget_res = run_optimization(
-                store_id=intent["store_id"],
+                store_id=store_id,
                 mode="budget_allocation",
                 lever=None, range_min=None, range_max=None,
                 total_budget=budget_req["total_budget"],
                 channels=budget_req["channels"],
                 horizon_days=horizon,
+                business_config=business_config,
             )
             return {
                 "parsed_action": action,
@@ -260,12 +251,13 @@ def run_query(query: str, store_id: str) -> dict:
                 "explanation": budget_res["explanation"],
             }
         result = run_optimization(
-            store_id=intent["store_id"],
+            store_id=store_id,
             mode="multi_lever",
             lever=None, range_min=None, range_max=None,
             total_budget=levers.get("marketing_spend"),
             channels=None,
             horizon_days=horizon,
+            business_config=business_config,
         )
         detail = result.get("detail", {})
         opt_price = detail.get("optimal_price_change_pct", 0.0)
@@ -273,11 +265,12 @@ def run_query(query: str, store_id: str) -> dict:
         opt_staff = detail.get("optimal_staff_count")
 
         sim_res = run_simulation(
-            store_id=intent["store_id"],
+            store_id=store_id,
             price_change_pct=opt_price,
             marketing_spend=opt_marketing,
             staff_count=opt_staff,
             horizon_days=horizon,
+            business_config=business_config,
         )
         result["simulation"] = sim_res
 
@@ -290,11 +283,12 @@ def run_query(query: str, store_id: str) -> dict:
 
     # default: simulate
     result = run_simulation(
-        store_id=intent["store_id"],
+        store_id=store_id,
         price_change_pct=levers.get("price_change_pct", 0.0),
         marketing_spend=levers.get("marketing_spend"),
         staff_count=levers.get("staff_count"),
         horizon_days=horizon,
+        business_config=business_config,
     )
     return {
         "parsed_action": action,

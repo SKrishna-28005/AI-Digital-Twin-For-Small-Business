@@ -53,19 +53,19 @@ export default function ForecastChart({ baseline, adjusted }: ForecastChartProps
         <ComposedChart data={data} margin={{ top: 5, right: 10, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id="band" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.18} />
-              <stop offset="95%" stopColor="#4f46e5" stopOpacity={0.03} />
+              <stop offset="5%" stopColor="#6e9bff" stopOpacity={0.22} />
+              <stop offset="95%" stopColor="#6e9bff" stopOpacity={0.01} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e4e7ef" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" vertical={false} />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: 11, fill: "#6b7390" }}
+            tick={{ fontSize: 11, fill: "#8b929c" }}
             tickLine={false}
             axisLine={false}
           />
           <YAxis
-            tick={{ fontSize: 11, fill: "#6b7390" }}
+            tick={{ fontSize: 11, fill: "#8b929c" }}
             tickLine={false}
             axisLine={false}
             tickFormatter={(v: number) => fmtMoney(v)}
@@ -78,32 +78,36 @@ export default function ForecastChart({ baseline, adjusted }: ForecastChartProps
               }
               return [fmtMoney(value), label];
             }}
-            contentStyle={{ borderRadius: 8, border: "1px solid #e4e7ef", fontSize: 12 }}
+            contentStyle={{
+              borderRadius: 8,
+              border: "1px solid rgba(255,255,255,0.12)",
+              background: "rgba(19,20,23,0.96)",
+              color: "#ededf0",
+              fontSize: 12,
+              boxShadow: "0 12px 28px -16px rgba(0,0,0,0.9)",
+            }}
+            itemStyle={{ color: "#ededf0" }}
+            labelStyle={{ color: "#8b929c", marginBottom: 4 }}
           />
-          <Legend wrapperStyle={{ fontSize: 12 }} />
+          <Legend wrapperStyle={{ fontSize: 12, color: "#8b929c", paddingTop: 8 }} />
           <Area type="monotone" dataKey="lower_bound" stroke="none" fill="none" />
-          <Area
-            type="monotone"
-            dataKey="upper_bound"
-            stroke="none"
-            fill="url(#band)"
-          />
+          <Area type="monotone" dataKey="upper_bound" stroke="none" fill="url(#band)" />
           <Line
             type="monotone"
             dataKey="baseline_sales"
-            stroke="#4f46e5"
-            strokeWidth={2}
+            stroke="#6e9bff"
+            strokeWidth={2.5}
             dot={false}
-            activeDot={{ r: 4 }}
+            activeDot={{ r: 4, fill: "#6e9bff", stroke: "#0b0c0e", strokeWidth: 2 }}
           />
           {hasAdjusted && (
             <Line
               type="monotone"
               dataKey="adjusted_sales"
-              stroke="#059669"
-              strokeWidth={2}
+              stroke="#4ade80"
+              strokeWidth={2.5}
               dot={false}
-              activeDot={{ r: 4 }}
+              activeDot={{ r: 4, fill: "#4ade80", stroke: "#0b0c0e", strokeWidth: 2 }}
             />
           )}
         </ComposedChart>

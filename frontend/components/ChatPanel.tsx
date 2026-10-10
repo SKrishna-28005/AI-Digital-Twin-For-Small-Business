@@ -56,10 +56,17 @@ export default function ChatPanel({ businessId, onSend }: ChatPanelProps) {
   };
 
   return (
-    <div className="card flex h-full min-h-[420px] flex-col">
-      <div className="border-b border-border px-4 py-3">
-        <h3 className="text-sm font-semibold">Ask in plain English</h3>
-        <p className="text-xs text-muted">e.g. &quot;What if I raise prices 10%?&quot;</p>
+    <div className="card flex h-full min-h-[440px] flex-col overflow-hidden">
+      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+        <span className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface-2 text-muted">
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        </span>
+        <div>
+          <h3 className="text-sm font-semibold">Ask in plain English</h3>
+          <p className="text-xs text-muted">e.g. &quot;What if I raise prices 10%?&quot;</p>
+        </div>
       </div>
 
       <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -69,7 +76,7 @@ export default function ChatPanel({ businessId, onSend }: ChatPanelProps) {
               <button
                 key={p}
                 onClick={() => send(p)}
-                className="rounded-full border border-border bg-accent-soft px-3 py-1.5 text-xs text-accent transition hover:bg-indigo-200"
+                className="rounded-full border border-border bg-surface-2 px-3 py-1.5 text-xs font-medium text-muted transition hover:border-border-strong hover:text-foreground"
               >
                 {p}
               </button>
@@ -83,10 +90,10 @@ export default function ChatPanel({ businessId, onSend }: ChatPanelProps) {
             className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm ${
+              className={`max-w-[85%] rounded-lg px-3.5 py-2.5 text-sm ${
                 m.role === "user"
-                  ? "bg-accent text-white"
-                  : "bg-accent-soft text-foreground"
+                  ? "bg-accent text-[#0b0c0e]"
+                  : "border border-border bg-surface-2 text-foreground"
               }`}
             >
               {m.action && (
@@ -99,7 +106,8 @@ export default function ChatPanel({ businessId, onSend }: ChatPanelProps) {
 
         {busy && (
           <div className="flex justify-start">
-            <div className="rounded-2xl bg-accent-soft px-3.5 py-2.5 text-sm text-muted">
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-2 px-3.5 py-2.5 text-sm text-muted">
+              <span className="status-dot h-1.5 w-1.5 rounded-full bg-accent" />
               Analyzing…
             </div>
           </div>
@@ -117,13 +125,9 @@ export default function ChatPanel({ businessId, onSend }: ChatPanelProps) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={`Ask about ${businessId}…`}
-          className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+          className="input flex-1"
         />
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-        >
+        <button type="submit" disabled={busy} className="btn btn-primary">
           Ask
         </button>
       </form>

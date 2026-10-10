@@ -20,6 +20,10 @@ __pycache__/
 .coverage
 htmlcov/
 
+# SaaS local database
+saas.db
+saas.db-*
+
 # Environment / IDE
 .env
 .venv/

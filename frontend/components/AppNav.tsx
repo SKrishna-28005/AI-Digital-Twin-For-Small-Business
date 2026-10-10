@@ -1,0 +1,54 @@
+"use client";
+
+import Link from "next/link";
+
+import UserMenu from "@/components/UserMenu";
+
+const LINKS = [
+  { href: "/", label: "Dashboard", key: "dashboard" },
+  { href: "/pricing", label: "Plans", key: "pricing" },
+  { href: "/billing", label: "Billing", key: "billing" },
+];
+
+export default function AppNav({ active }: { active?: string }) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-border bg-background">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5">
+        <Link href="/" className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface-2">
+            <svg viewBox="0 0 24 24" className="h-5 w-5 text-foreground" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="5" r="2.4" />
+              <circle cx="5" cy="18" r="2.4" />
+              <circle cx="19" cy="18" r="2.4" />
+              <path d="M12 7.4 6.6 15.9M12 7.4l5.4 8.5M7.4 18h9.2" />
+            </svg>
+          </div>
+          <div className="leading-tight">
+            <h1 className="text-sm font-semibold tracking-tight">
+              AI Digital Twin <span className="text-muted">for Small Businesses</span>
+            </h1>
+          </div>
+        </Link>
+
+        <div className="flex items-center gap-4">
+          <nav className="hidden items-center gap-1 text-sm md:flex">
+            {LINKS.map((l) => (
+              <Link
+                key={l.key}
+                href={l.href}
+                className={`rounded-md px-3 py-1.5 transition ${
+                  active === l.key
+                    ? "bg-surface-2 text-foreground"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+          <UserMenu />
+        </div>
+      </div>
+    </header>
+  );
+}

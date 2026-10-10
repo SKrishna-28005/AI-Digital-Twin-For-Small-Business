@@ -7,7 +7,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.routers import businesses, forecast, optimize, query, simulate
+from app.db import init_db
+from app.routers import auth, billing, businesses, forecast, optimize, query, simulate
 
 # Load .env (repo root) before anything reads os.getenv. Silent if absent.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
@@ -29,6 +30,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.on_event("startup")
+def _startup() -> None:
+    init_db()
+
+
+app.include_router(auth.router)
+app.include_router(billing.router)
 app.include_router(businesses.router)
 app.include_router(forecast.router)
 app.include_router(simulate.router)

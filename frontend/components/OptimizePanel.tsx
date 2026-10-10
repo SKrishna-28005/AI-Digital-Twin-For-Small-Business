@@ -54,28 +54,36 @@ export default function OptimizePanel({ businessId, onOptimize, result, loading 
   };
 
   return (
-    <div className="card p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">What should I do next?</h3>
+    <div className="card flex flex-col gap-4 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-accent-soft text-accent">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+              <circle cx="12" cy="12" r="3.2" />
+            </svg>
+          </span>
+          <h3 className="text-sm font-semibold">What should I do next?</h3>
+        </div>
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => run("single_lever", { lever: "price" })}
             disabled={loading}
-            className="rounded-lg border border-accent px-3 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent-soft disabled:opacity-50"
+            className="btn btn-outline py-1.5 text-xs"
           >
             Optimize price
           </button>
           <button
             onClick={() => run("multi_lever")}
             disabled={loading}
-            className="rounded-lg border border-accent px-3 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent-soft disabled:opacity-50"
+            className="btn btn-outline py-1.5 text-xs"
           >
             Recommend full mix
           </button>
         </div>
       </div>
 
-      <div className="mb-3 flex flex-wrap items-end gap-3 rounded-lg bg-accent-soft p-3">
+      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface-2/60 p-3">
         <label className="flex flex-col gap-1 text-xs text-muted">
           Budget ($)
           <input
@@ -84,7 +92,7 @@ export default function OptimizePanel({ businessId, onOptimize, result, loading 
             step={100}
             value={budgetAmount}
             onChange={(e) => setBudgetAmount(Math.max(0, Number(e.target.value)))}
-            className="w-28 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground outline-none focus:border-accent"
+            className="input w-28 py-1.5"
           />
         </label>
         <div className="flex flex-col gap-1 text-xs text-muted">
@@ -96,14 +104,13 @@ export default function OptimizePanel({ businessId, onOptimize, result, loading 
                   type="checkbox"
                   checked={budgetChannels.includes(ch)}
                   onChange={() => toggleChannel(ch)}
-                  className="accent-indigo-600"
                 />
                 {ch.replace("_", " ")}
               </label>
             ))}
           </div>
         </div>
-        <label className="flex min-w-40 flex-1 flex-col gap-1 text-xs text-muted">
+        <label className="flex min-w-40 flex-1 flex-col gap-1.5 text-xs text-muted">
           Max share per channel ({maxShare}%)
           <input
             type="range"
@@ -112,13 +119,12 @@ export default function OptimizePanel({ businessId, onOptimize, result, loading 
             step={5}
             value={maxShare}
             onChange={(e) => setMaxShare(Number(e.target.value))}
-            className="h-2 w-full cursor-pointer accent-indigo-600"
           />
         </label>
         <button
           onClick={runBudget}
           disabled={loading || budgetChannels.length === 0}
-          className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          className="btn btn-primary py-1.5 text-xs"
         >
           Allocate budget
         </button>
@@ -130,17 +136,25 @@ export default function OptimizePanel({ businessId, onOptimize, result, loading 
         </p>
       )}
 
-      {loading && <p className="text-sm text-muted">Optimizing…</p>}
+      {loading && (
+        <p className="flex items-center gap-2 text-sm text-muted">
+          <span className="status-dot h-1.5 w-1.5 rounded-full bg-accent" />
+          Optimizing…
+        </p>
+      )}
 
       {result && !loading && (
-        <div className="space-y-3">
+        <div className="animate-in space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-medium text-foreground">{result.explanation}</p>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+              style={{ background: "var(--good-soft)", color: "var(--good)" }}
+            >
               <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
               </svg>
-              Simulated & applied to sliders
+              Applied to sliders
             </span>
           </div>
 
@@ -184,8 +198,8 @@ export default function OptimizePanel({ businessId, onOptimize, result, loading 
 
 function SummaryLine({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between rounded-lg bg-accent-soft px-3 py-2">
-      <span className="text-xs text-muted">{label}</span>
+    <div className="flex items-center justify-between rounded-lg border border-border bg-surface-2/60 px-3 py-2">
+      <span className="text-xs capitalize text-muted">{label.replace(/_/g, " ")}</span>
       <span className="text-sm font-semibold">{value}</span>
     </div>
   );
@@ -207,16 +221,16 @@ function ProfitCurve({ result }: { result: OptimizeResponse }) {
     <div className="h-48 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 5, right: 10, bottom: 0, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e4e7ef" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" vertical={false} />
           <XAxis
             dataKey="name"
-            tick={{ fontSize: 11, fill: "#6b7390" }}
+            tick={{ fontSize: 11, fill: "#8b929c" }}
             tickLine={false}
             axisLine={false}
-            label={{ value: xLabel, position: "insideBottom", offset: -2, style: { fontSize: 11, fill: "#6b7390" } }}
+            label={{ value: xLabel, position: "insideBottom", offset: -2, style: { fontSize: 11, fill: "#8b929c" } }}
           />
           <YAxis
-            tick={{ fontSize: 11, fill: "#6b7390" }}
+            tick={{ fontSize: 11, fill: "#8b929c" }}
             tickLine={false}
             axisLine={false}
             tickFormatter={(v: number) => fmtMoney(v)}
@@ -226,9 +240,17 @@ function ProfitCurve({ result }: { result: OptimizeResponse }) {
               if (value == null || typeof value !== "number") return ["—", "Profit"];
               return [fmtMoney(value), "Profit"];
             }}
-            contentStyle={{ borderRadius: 8, border: "1px solid #e4e7ef", fontSize: 12 }}
+            contentStyle={{
+              borderRadius: 8,
+              border: "1px solid rgba(255,255,255,0.12)",
+              background: "rgba(19,20,23,0.96)",
+              color: "#ededf0",
+              fontSize: 12,
+            }}
+            itemStyle={{ color: "#ededf0" }}
+            cursor={{ fill: "rgba(255,255,255,0.06)" }}
           />
-          <Bar dataKey="profit" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="profit" fill="#6e9bff" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

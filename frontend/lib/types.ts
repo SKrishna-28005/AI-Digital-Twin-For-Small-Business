@@ -86,3 +86,134 @@ export interface QueryResponse {
   result: Record<string, unknown>;
   explanation: string;
 }
+
+// --- SaaS -------------------------------------------------------------------
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+  picture: string;
+  created_at: string | null;
+}
+
+export interface PlanCapabilities {
+  optimize: boolean;
+  nl_chat: boolean;
+  budget_allocation: boolean;
+}
+
+export interface SubscriptionFeatures {
+  plan: string;
+  status: string;
+  max_businesses: number | null;
+  max_horizon_days: number;
+  capabilities: PlanCapabilities;
+}
+
+export interface Subscription {
+  plan: string;
+  status: string;
+  price_cents: number;
+  trial_end: string | null;
+  current_period_end: string | null;
+  canceled_at: string | null;
+  features: SubscriptionFeatures;
+}
+
+export interface Plan {
+  id: string;
+  name: string;
+  price_cents: number;
+  tagline: string;
+  features: string[];
+  max_businesses: number | null;
+  max_horizon_days: number;
+  capabilities: PlanCapabilities;
+}
+
+export interface AuthConfig {
+  google_client_id: string;
+  dev_mode: boolean;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: string;
+  user: User;
+  subscription: Subscription | null;
+}
+
+export type PaymentMethodKind = "card" | "upi" | "netbanking";
+
+export interface PaymentMethod {
+  id: number;
+  kind: PaymentMethodKind;
+  brand: string;
+  last4: string;
+  exp_month: number;
+  exp_year: number;
+  holder: string;
+  details: string;
+  is_default: boolean;
+}
+
+export interface Invoice {
+  id: number;
+  number: string;
+  plan: string;
+  amount_cents: number;
+  status: string;
+  payment_method: string;
+  card_last4: string;
+  created_at: string;
+  period_end: string | null;
+}
+
+export interface CardInput {
+  number: string;
+  exp_month: number;
+  exp_year: number;
+  cvc: string;
+  holder: string;
+}
+
+export type SubscribeMethod = "card" | "upi" | "netbanking" | "bank_transfer";
+
+export interface SubscribeParams {
+  method: SubscribeMethod;
+  card?: CardInput;
+  upi?: { vpa: string };
+  netbanking?: { bank: string };
+}
+
+export interface BankInstructions {
+  bank: string;
+  account_name: string;
+  account_number: string;
+  ifsc: string;
+  beneficiary_type: string;
+  note: string;
+  amount_cents: number | null;
+  invoice: string | null;
+}
+
+export interface BusinessTemplate {
+  business_type: string;
+  label: string;
+  base_price: number;
+  base_marketing_spend: number;
+  base_staff_count: number;
+}
+
+export interface BusinessCreate {
+  name: string;
+  business_type: string;
+  region?: string;
+  base_price?: number;
+  base_marketing_spend?: number;
+  base_staff_count?: number;
+}
+
+export interface BusinessWithType extends Business {
+  business_type?: string;
+}
