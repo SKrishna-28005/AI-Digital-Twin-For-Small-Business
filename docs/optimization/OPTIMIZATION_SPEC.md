@@ -116,45 +116,55 @@ def optimize_multi_lever(
     }
 ```
 
-### 3.3 Budget Allocation (PuLP Linear Program)
+### 3.3 Budget Allocation (PuLP Linear Program with Diminishing Returns)
 
 **Use case**: *"I have $10,000 for marketing. How should I split it across social media, email, and print?"*
 
-```python
-from pulp import LpMaximize, LpProblem, LpVariable
+Implemented in `src/optimization/optimizer.py::optimize_budget_allocation`
+(signature: `total_budget, channels, business_config, channel_params, min_share=0.0, max_share=1.0`):
 
-def optimize_budget_allocation(
-    total_budget: float,
-    channels: list[str],      # ["social", "email", "print"]
-    channel_params: dict,     # { channel: { max_lift, k } }
-    baseline_sales: float,
-    business_config: dict,
-) -> dict:
-    """
-    Allocate marketing budget across channels to maximize total lift.
-    """
-    prob = LpProblem("BudgetAllocation", LpMaximize)
-    
-    # Decision variables
-    allocations = {
-        ch: LpVariable(f"spend_{ch}", lowBound=0, upBound=total_budget)
-        for ch in channels
-    }
-    
-    # Constraint: total spend <= budget
-    prob += sum(allocations.values()) <= total_budget
-    
-    # Objective: maximize total lift (linearized for LP, or use piecewise)
-    # For exact diminishing returns, use iterative LP or MILP
-    # Simplified: use marginal efficiency ranking
-    
-    prob.solve()
-    
-    return {
-        "allocations": {ch: allocations[ch].varValue for ch in channels},
-        "total_lift": compute_total_lift(allocations, channel_params),
-        "status": prob.status,
-    }
+```python
+from pulp import LpMaximize, LpProblem, LpVariable, lpSum, PULP_CBC_CMD
+
+prob = LpProblem("BudgetAllocation", LpMaximize)
+
+# Decision variables: 3 spend segments per channel (piecewise diminishing returns)
+# spend_ch = floor_ch + seg_ch_0 + seg_ch_1 + seg_ch_2, each segment bounded
+# Segment marginal = max_lift * k * exp(-k * midpoint)  (decreasing per segment)
+
+# Constraints: total spend <= budget; min_share * budget <= spend_ch <= max_share * budget
+prob += lpSum(channel_spends) <= total_budget
+
+# Objective: maximize sum of marginal * segment_spend (diminishing, not flat)
+prob += lpSum(marginal[ch][i] * seg[ch][i] for ch, i in segments)
+
+prob.solve(PULP_CBC_CMD(msg=0))  # status 1 == Optimal, else heuristic fallback
+```
+
+- **Share bounds**: `min_share`/`max_share` are fractions of the budget enforced as
+  variable bounds in the LP and by water-filling in the heuristic. Infeasible
+  combinations (`min_share * n > 1`, `max_share * n < 1`, `min > max`) raise
+  `ValueError` instead of silently misallocating.
+- **Diminishing returns**: each channel's spend range is split into 3 segments whose
+  marginal coefficients decline along the saturating curve, so the LP spreads spend
+  until marginal returns equalize instead of winner-takes-all.
+- **Reporting**: projected lift uses the true `max_lift * (1 - exp(-k * spend))`
+  response per channel (averaged, capped at 35%).
+- **Transparency**: every result carries `solver` (`pulp_cbc` | `heuristic` | `none`)
+  and `status` (`Optimal` | `fallback` | `zero_budget`).
+- **Fallback**: missing package, unavailable solver, or non-optimal status returns the
+  share-respecting fixed-weight heuristic with exact budget accounting.
+
+Returns:
+
+```python
+{
+    "total_budget": ...,
+    "allocations": {ch: spend},
+    "projected_lift_pct": ...,
+    "solver": "pulp_cbc",
+    "status": "Optimal",
+}
 ```
 
 ## 4. Constraints & Business Rules

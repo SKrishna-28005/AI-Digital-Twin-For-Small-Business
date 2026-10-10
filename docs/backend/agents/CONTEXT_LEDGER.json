@@ -163,6 +163,28 @@
         "requirements.txt"
       ],
       "status": "completed"
+    },
+    {
+      "id": "CL-013",
+      "timestamp": "2026-10-10T00:00:00+05:30",
+      "agent": "agent-ops",
+      "type": "decision",
+      "summary": "Marketing allocation completed end-to-end (constraints, piecewise LP, transparency, UI, NL dispatch)",
+      "details": "Finished the budget-allocation workstream: (1) min_share/max_share constraints in optimize_budget_allocation with ValueError on infeasible combinations, enforced in both the PuLP LP (variable bounds) and the heuristic (water-filling + exact-sum fix). (2) Genuine 3-segment piecewise-linear diminishing-returns LP objective using marginal lift max_lift*k*exp(-k*mid) per segment — allocations now spread until marginals equalize instead of winner-takes-all. (3) Solver transparency: every result carries solver (pulp_cbc/heuristic/none) and status. (4) API: min_share/max_share on OptimizeRequest (0-1 validated, consistent), 400 on infeasible, solver note in explanation; /api/query budget phrasing dispatches to budget_allocation while open questions stay multi_lever. (5) Frontend: budget amount input, channel checkboxes, max-share slider, solver badge, lever-aware profit-curve axis. API defaults stay unconstrained for backward compatibility. 11 new tests (optimizer/API/NL).",
+      "affects": ["agent-backend", "agent-frontend"],
+      "references": [
+        "src/optimization/optimizer.py::optimize_budget_allocation",
+        "app/schemas.py::OptimizeRequest",
+        "app/services.py::run_optimization",
+        "app/services.py::_detect_budget_request",
+        "frontend/components/OptimizePanel.tsx",
+        "tests/test_optimizer.py",
+        "tests/test_api.py",
+        "tests/test_nl_interface.py",
+        "docs/optimization/OPTIMIZATION_SPEC.md",
+        "docs/API_SPEC.yaml"
+      ],
+      "status": "completed"
     }
   ]
 }

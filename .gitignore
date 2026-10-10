@@ -27,3 +27,7 @@ env/
 venv/
 .vscode/
 .idea/
+
+# Personal presentation notes
+Person2_Optimization_Presentation_Notes.docx
+Person2_Optimizer_Code_Walkthrough.docx

@@ -62,6 +62,11 @@ def test_parse_optimize_price():
     assert i["action"] == "optimize"
 
 
+def test_parse_budget_allocation_action():
+    i = parse_intent("Split $2,000 across social and search")
+    assert i["action"] == "optimize"
+
+
 def test_parse_ambiguous_no_lever():
     i = parse_intent("Should we change something?")
     assert i["action"] == "clarify"
@@ -220,6 +225,31 @@ def test_query_endpoint_forecast():
 
 @pytest.mark.skipif(client is None or not HAS_MODEL, reason="api/model unavailable")
 def test_query_endpoint_optimize():
+    r = client.post("/api/query", json={
+        "query": "What is the best marketing budget?",
+        "store_id": "demo_online_d2c",
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["parsed_action"] == "optimize"
+    assert body["result"]["mode"] == "multi_lever"
+
+
+@pytest.mark.skipif(client is None or not HAS_MODEL, reason="api/model unavailable")
+def test_query_endpoint_budget_dispatch():
+    r = client.post("/api/query", json={
+        "query": "Split $2,000 across social and search",
+        "store_id": "demo_urban_cafe",
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["parsed_action"] == "optimize"
+    assert body["result"]["mode"] == "budget_allocation"
+    assert sum(body["result"]["allocations"].values()) == pytest.approx(2000.0, rel=1e-6)
+
+
+@pytest.mark.skipif(client is None or not HAS_MODEL, reason="api/model unavailable")
+def test_query_endpoint_optimize_without_budget_stays_multi():
     r = client.post("/api/query", json={
         "query": "What is the best marketing budget?",
         "store_id": "demo_online_d2c",

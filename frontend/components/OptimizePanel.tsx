@@ -25,10 +25,32 @@ interface OptimizePanelProps {
 
 export default function OptimizePanel({ businessId, onOptimize, result, loading }: OptimizePanelProps) {
   const [activeMode, setActiveMode] = useState<Mode | null>(null);
+  const [budgetAmount, setBudgetAmount] = useState(1000);
+  const [budgetChannels, setBudgetChannels] = useState<string[]>([
+    "social_media",
+    "search_ads",
+    "local_print",
+  ]);
+  const [maxShare, setMaxShare] = useState(60);
 
   const run = (mode: Mode, extra?: Record<string, unknown>) => {
     setActiveMode(mode);
     void onOptimize(mode, extra);
+  };
+
+  const toggleChannel = (ch: string) => {
+    setBudgetChannels((prev) =>
+      prev.includes(ch) ? prev.filter((c) => c !== ch) : [...prev, ch],
+    );
+  };
+
+  const runBudget = () => {
+    if (budgetChannels.length === 0) return;
+    run("budget_allocation", {
+      total_budget: budgetAmount,
+      channels: budgetChannels,
+      max_share: maxShare / 100,
+    });
   };
 
   return (
@@ -50,14 +72,56 @@ export default function OptimizePanel({ businessId, onOptimize, result, loading 
           >
             Recommend full mix
           </button>
-          <button
-            onClick={() => run("budget_allocation", { total_budget: 1000 })}
-            disabled={loading}
-            className="rounded-lg border border-accent px-3 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent-soft disabled:opacity-50"
-          >
-            Allocate $1,000
-          </button>
         </div>
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-end gap-3 rounded-lg bg-accent-soft p-3">
+        <label className="flex flex-col gap-1 text-xs text-muted">
+          Budget ($)
+          <input
+            type="number"
+            min={0}
+            step={100}
+            value={budgetAmount}
+            onChange={(e) => setBudgetAmount(Math.max(0, Number(e.target.value)))}
+            className="w-28 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-foreground outline-none focus:border-accent"
+          />
+        </label>
+        <div className="flex flex-col gap-1 text-xs text-muted">
+          Channels
+          <div className="flex flex-wrap gap-2">
+            {["social_media", "search_ads", "local_print"].map((ch) => (
+              <label key={ch} className="flex cursor-pointer items-center gap-1 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  checked={budgetChannels.includes(ch)}
+                  onChange={() => toggleChannel(ch)}
+                  className="accent-indigo-600"
+                />
+                {ch.replace("_", " ")}
+              </label>
+            ))}
+          </div>
+        </div>
+        <label className="flex min-w-40 flex-1 flex-col gap-1 text-xs text-muted">
+          Max share per channel ({maxShare}%)
+          <input
+            type="range"
+            min={10}
+            max={100}
+            step={5}
+            value={maxShare}
+            onChange={(e) => setMaxShare(Number(e.target.value))}
+            className="h-2 w-full cursor-pointer accent-indigo-600"
+          />
+        </label>
+        <button
+          onClick={runBudget}
+          disabled={loading || budgetChannels.length === 0}
+          className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+        >
+          Allocate budget
+        </button>
       </div>
 
       {!result && !loading && (
@@ -104,6 +168,12 @@ export default function OptimizePanel({ businessId, onOptimize, result, loading 
                   value={fmtPct(Number(result.detail.projected_lift_pct))}
                 />
               )}
+              {result.detail?.solver != null && (
+                <SummaryLine
+                  label="Solver"
+                  value={String(result.detail.solver)}
+                />
+              )}
             </div>
           )}
         </div>
@@ -126,6 +196,13 @@ function ProfitCurve({ result }: { result: OptimizeResponse }) {
     name: typeof p.value === "number" && p.value % 1 !== 0 ? String(p.value) : p.value,
     profit: Math.round(p.profit),
   }));
+  const lever = typeof result.detail?.lever === "string" ? result.detail.lever : "price";
+  const xLabel =
+    lever === "marketing"
+      ? "Marketing spend ($)"
+      : lever === "staffing"
+        ? "Staff count"
+        : "Price change (%)";
   return (
     <div className="h-48 w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -136,7 +213,7 @@ function ProfitCurve({ result }: { result: OptimizeResponse }) {
             tick={{ fontSize: 11, fill: "#6b7390" }}
             tickLine={false}
             axisLine={false}
-            label={{ value: "Price change (%)", position: "insideBottom", offset: -2, style: { fontSize: 11, fill: "#6b7390" } }}
+            label={{ value: xLabel, position: "insideBottom", offset: -2, style: { fontSize: 11, fill: "#6b7390" } }}
           />
           <YAxis
             tick={{ fontSize: 11, fill: "#6b7390" }}

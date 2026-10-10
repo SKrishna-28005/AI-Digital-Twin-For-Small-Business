@@ -141,3 +141,74 @@ def test_optimize_single_lever_analytical():
     )
     assert res["optimal_profit"] == pytest.approx(best, rel=0.02)
     assert res["optimal_profit"] > 0
+
+
+def test_optimize_budget_max_share_cap():
+    """No channel may exceed max_share of the budget; sum stays exact."""
+    config = DEFAULT_DEMO_BUSINESSES["demo_urban_cafe"]
+    res = optimize_budget_allocation(
+        total_budget=10000.0,
+        channels=["social_media", "search_ads", "local_print"],
+        business_config=config,
+        max_share=0.6,
+    )
+    assert all(v <= 6000.0 + 0.01 for v in res["allocations"].values())
+    assert sum(res["allocations"].values()) == pytest.approx(10000.0, rel=1e-6)
+    assert res["solver"] == "pulp_cbc"
+
+
+def test_optimize_budget_min_share_floor():
+    """Every channel must receive at least min_share of the budget."""
+    config = DEFAULT_DEMO_BUSINESSES["demo_urban_cafe"]
+    res = optimize_budget_allocation(
+        total_budget=9000.0,
+        channels=["social_media", "search_ads", "local_print"],
+        business_config=config,
+        min_share=0.2,
+    )
+    assert all(v >= 1800.0 - 0.01 for v in res["allocations"].values())
+    assert sum(res["allocations"].values()) == pytest.approx(9000.0, rel=1e-6)
+
+
+def test_optimize_budget_infeasible_shares():
+    """Infeasible share bounds raise instead of silently misallocating."""
+    config = DEFAULT_DEMO_BUSINESSES["demo_urban_cafe"]
+    with pytest.raises(ValueError):
+        optimize_budget_allocation(
+            total_budget=5000.0,
+            business_config=config,
+            min_share=0.5,  # 0.5 x 3 channels > budget
+        )
+    with pytest.raises(ValueError):
+        optimize_budget_allocation(
+            total_budget=5000.0,
+            business_config=config,
+            min_share=0.7,
+            max_share=0.6,
+        )
+
+
+def test_optimize_budget_piecewise_spreads():
+    """Diminishing-returns objective spreads spend instead of winner-takes-all."""
+    config = DEFAULT_DEMO_BUSINESSES["demo_urban_cafe"]
+    res = optimize_budget_allocation(total_budget=10000.0, business_config=config)
+    vals = sorted(res["allocations"].values(), reverse=True)
+    # Top channel must not take everything when marginals diminish
+    assert vals[0] < 10000.0
+    assert vals[-1] > 0.0
+    assert res["solver"] == "pulp_cbc"
+    assert res["status"] == "Optimal"
+
+
+def test_optimize_budget_heuristic_fallback(monkeypatch):
+    """Blocked pulp import falls back to the share-respecting heuristic."""
+    import sys
+    monkeypatch.setitem(sys.modules, "pulp", None)
+    res = optimize_budget_allocation(
+        total_budget=6000.0,
+        channels=["social_media", "search_ads"],
+        max_share=0.6,
+    )
+    assert res["solver"] == "heuristic"
+    assert sum(res["allocations"].values()) == pytest.approx(6000.0, rel=1e-6)
+    assert all(v <= 3600.0 + 0.01 for v in res["allocations"].values())

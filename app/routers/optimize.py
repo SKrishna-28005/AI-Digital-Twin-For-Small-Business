@@ -17,4 +17,6 @@ def optimize_levers(req: OptimizeRequest):
         channels=req.channels,
         horizon_days=req.horizon_days,
         channel_params=req.channel_params,
+        min_share=req.min_share,
+        max_share=req.max_share,
     )

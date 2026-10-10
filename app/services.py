@@ -1,4 +1,6 @@
 """Service layer: orchestrates forecast / simulate / optimize engines for the API."""
+import re
+
 from fastapi import HTTPException
 from src.simulator.simulator import DEFAULT_DEMO_BUSINESSES, simulate
 from src.optimization.optimizer import (
@@ -84,6 +86,8 @@ def run_optimization(
     channels,
     horizon_days: int,
     channel_params=None,
+    min_share=None,
+    max_share=None,
 ) -> dict:
     cfg = _check_business(store_id)
     baseline_arr = [p["predicted_sales"] for p in baseline_forecast(store_id, horizon_days)]
@@ -137,21 +141,70 @@ def run_optimization(
     if mode == "budget_allocation":
         if total_budget is None:
             raise HTTPException(status_code=400, detail="budget_allocation requires total_budget")
-        res = optimize_budget_allocation(total_budget=total_budget, channels=channels, business_config=cfg, channel_params=channel_params)
+        try:
+            res = optimize_budget_allocation(
+                total_budget=total_budget,
+                channels=channels,
+                business_config=cfg,
+                channel_params=channel_params,
+                min_share=0.0 if min_share is None else min_share,
+                max_share=1.0 if max_share is None else max_share,
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        explanation = (
+            f"${total_budget:,.0f} split across {len(res['allocations'])} channels "
+            f"→ projected lift {res['projected_lift_pct']:.1f}%."
+        )
+        if res.get("solver") == "heuristic":
+            explanation += " (solver unavailable — heuristic split applied)."
         return {
             "mode": mode,
             "optimal_value": None,
             "optimal_profit": None,
             "profit_curve": [],
             "allocations": res["allocations"],
-            "detail": {"projected_lift_pct": res["projected_lift_pct"]},
-            "explanation": (
-                f"${total_budget:,.0f} split across {len(res['allocations'])} channels "
-                f"→ projected lift {res['projected_lift_pct']:.1f}%."
-            ),
+            "detail": {
+                "projected_lift_pct": res["projected_lift_pct"],
+                "solver": res.get("solver"),
+                "status": res.get("status"),
+            },
+            "explanation": explanation,
         }
 
     raise HTTPException(status_code=400, detail=f"Unsupported mode: {mode}")
+
+
+def _detect_budget_request(query: str, levers: dict):
+    """Detect explicit budget-allocation requests; None when absent or unpriced.
+
+    Only fires on an explicit dollar amount plus allocation language, so open
+    questions like "What is the best marketing budget?" still take the
+    multi_lever path instead of splitting a guessed default.
+    """
+    q = query.lower()
+    m = re.search(r"\$\s*([\d,]+)", q)
+    if not m:
+        return None
+    total = float(m.group(1).replace(",", ""))
+    if total <= 0:
+        return None
+    has_alloc_words = any(
+        k in q for k in ("budget", "allocate", "allocation", "split", "spread", "across", "channel")
+    )
+    channel_words = {
+        "social": "social_media",
+        "search": "search_ads",
+        "print": "local_print",
+        "email": "email",
+    }
+    channels: list[str] = []
+    for word, ch in channel_words.items():
+        if word in q and ch not in channels:
+            channels.append(ch)
+    if not has_alloc_words and not channels:
+        return None
+    return {"total_budget": total, "channels": channels or None}
 
 
 def run_query(query: str, store_id: str) -> dict:
@@ -190,6 +243,22 @@ def run_query(query: str, store_id: str) -> dict:
         }
 
     if action == "optimize":
+        budget_req = _detect_budget_request(query, levers)
+        if budget_req is not None:
+            budget_res = run_optimization(
+                store_id=intent["store_id"],
+                mode="budget_allocation",
+                lever=None, range_min=None, range_max=None,
+                total_budget=budget_req["total_budget"],
+                channels=budget_req["channels"],
+                horizon_days=horizon,
+            )
+            return {
+                "parsed_action": action,
+                "parsed_params": {**intent, "budget_request": budget_req},
+                "result": budget_res,
+                "explanation": budget_res["explanation"],
+            }
         result = run_optimization(
             store_id=intent["store_id"],
             mode="multi_lever",

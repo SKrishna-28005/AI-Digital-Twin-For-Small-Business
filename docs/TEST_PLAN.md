@@ -61,6 +61,12 @@ Testing is organized into four layers: **unit tests**, **integration tests**, **
 | `test_budget_allocation_sums_to_budget` | Allocations sum ≤ total budget | `sum(alloc) <= budget` |
 | `test_budget_allocation_non_negative` | All allocations ≥ 0 | No negative values |
 | `test_optimizer_with_zero_budget` | Zero marketing → returns baseline | profit ≈ baseline profit |
+| `test_optimize_budget_max_share_cap` | No channel exceeds max_share | Each alloc ≤ cap, sum exact |
+| `test_optimize_budget_min_share_floor` | Every channel gets min_share | Each alloc ≥ floor, sum exact |
+| `test_optimize_budget_infeasible_shares` | Infeasible bounds raise | `ValueError` |
+| `test_optimize_budget_piecewise_spreads` | Diminishing returns spread spend | Winner does not take all, solver Optimal |
+| `test_optimize_budget_heuristic_fallback` | Blocked pulp → heuristic | `solver == "heuristic"`, sum exact |
+| `test_query_endpoint_budget_dispatch` | Budget phrasing → budget_allocation | `result.mode == "budget_allocation"` |
 
 ### 3.5 NL Interface (`tests/test_nl_interface.py`)
 

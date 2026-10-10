@@ -2,7 +2,6 @@ import warnings
 import numpy as np
 from scipy.optimize import minimize
 
-# Silence PuLP 3.x deprecation warnings (LpVariable direct, PULP_CBC_CMD) — handled via fallback
 warnings.filterwarnings("ignore", category=DeprecationWarning, module="pulp.*")
 warnings.filterwarnings("ignore", category=DeprecationWarning, module="pulp.apis.*")
 
@@ -210,29 +209,79 @@ def optimize_multi_lever(
     }
 
 
-def _budget_heuristic(total_budget, channels, business_config):
-    """Fixed-weight heuristic fallback (free-tier safe)."""
-    weights = {"social_media": 0.45, "search_ads": 0.35, "local_print": 0.20}
-    allocations = {}
+def _validate_shares(min_share, max_share, n_channels):
+    """Validate per-channel share bounds; raise ValueError when infeasible."""
+    try:
+        lo = float(min_share)
+        hi = float(max_share)
+    except (TypeError, ValueError):
+        raise ValueError("min_share and max_share must be numbers")
+    if not (0.0 <= lo <= hi <= 1.0):
+        raise ValueError("require 0 <= min_share <= max_share <= 1")
+    if lo * n_channels > 1.0 + 1e-9:
+        raise ValueError(
+            f"infeasible shares: min_share {lo} x {n_channels} channels exceeds the budget"
+        )
+    if hi * n_channels < 1.0 - 1e-9:
+        raise ValueError(
+            f"infeasible shares: max_share {hi} x {n_channels} channels cannot absorb the budget"
+        )
+    return lo, hi
+
+
+def _enforce_share_bounds(alloc, total_budget, channels, weights, lo, hi):
+    """Water-fill alloc to [floor, cap] per channel and fix rounding to the exact budget."""
+    floors = {ch: lo * total_budget for ch in channels}
+    caps = {ch: hi * total_budget for ch in channels}
     for ch in channels:
-        w = weights.get(ch, 1.0 / len(channels))
-        alloc = round(total_budget * w, 2)
-        allocations[ch] = alloc
-    # Normalize to exact budget (handle rounding + unknown channels)
-    s = sum(allocations.values())
-    if s != 0 and abs(s - total_budget) > 0.01:
-        # Scale
-        scale = total_budget / s if s else 0
-        for ch in allocations:
-            allocations[ch] = round(allocations[ch] * scale, 2)
-        # Fix rounding remainder on first channel
-        diff = round(total_budget - sum(allocations.values()), 2)
-        if diff != 0:
-            allocations[channels[0]] = round(allocations[channels[0]] + diff, 2)
+        alloc[ch] = min(max(float(alloc.get(ch, 0.0)), floors[ch]), caps[ch])
+
+    for _ in range(2 * len(channels) + 5):
+        s = sum(alloc.values())
+        diff = total_budget - s
+        if abs(diff) <= 0.005:
+            break
+        if diff > 0:
+            cands = [ch for ch in channels if alloc[ch] < caps[ch] - 1e-9]
+            if not cands:
+                break
+            wsum = sum(float(weights.get(ch, 1.0)) for ch in cands) or 1.0
+            for ch in cands:
+                alloc[ch] = min(caps[ch], alloc[ch] + diff * float(weights.get(ch, 1.0)) / wsum)
+        else:
+            cands = [ch for ch in channels if alloc[ch] > floors[ch] + 1e-9]
+            if not cands:
+                break
+            wsum = sum(float(weights.get(ch, 1.0)) for ch in cands) or 1.0
+            for ch in cands:
+                alloc[ch] = max(floors[ch], alloc[ch] + diff * float(weights.get(ch, 1.0)) / wsum)
+
+    alloc = {ch: round(float(v), 2) for ch, v in alloc.items()}
+    residual = round(total_budget - sum(alloc.values()), 2)
+    if residual != 0:
+        if residual > 0:
+            cand = max(channels, key=lambda ch: caps[ch] - alloc[ch])
+        else:
+            cand = max(channels, key=lambda ch: alloc[ch] - floors[ch])
+        alloc[cand] = round(alloc[cand] + residual, 2)
+    return alloc
+
+
+def _budget_heuristic(total_budget, channels, business_config, min_share=0.0, max_share=1.0):
+    """Fixed-weight heuristic fallback (free-tier safe), honoring share bounds."""
+    lo, hi = _validate_shares(min_share, max_share, len(channels))
+    weights = {"social_media": 0.45, "search_ads": 0.35, "local_print": 0.20}
+    w = {ch: weights.get(ch, 1.0 / len(channels)) for ch in channels}
+    wsum = sum(w.values()) or 1.0
+    w = {ch: v / wsum for ch, v in w.items()}
+    alloc = {ch: total_budget * w[ch] for ch in channels}
+    alloc = _enforce_share_bounds(alloc, total_budget, channels, w, lo, hi)
     return {
         "total_budget": total_budget,
-        "allocations": allocations,
-        "projected_lift_pct": round(min(35.0, total_budget * 0.005), 2)
+        "allocations": alloc,
+        "projected_lift_pct": round(min(35.0, total_budget * 0.005), 2),
+        "solver": "heuristic",
+        "status": "fallback",
     }
 
 
@@ -240,12 +289,16 @@ def optimize_budget_allocation(
     total_budget: float,
     channels: list[str] = None,
     business_config: dict = None,
-    channel_params: dict = None
+    channel_params: dict = None,
+    min_share: float = 0.0,
+    max_share: float = 1.0,
 ) -> dict:
     """Allocate a given marketing budget across multiple channels to maximize overall lift.
 
-    Uses PuLP LP when available (linearized efficiency), otherwise falls back to
-    heuristic. Projected lift is computed via the true saturating response
+    Uses a PuLP LP with a 3-segment piecewise-linear diminishing-returns
+    objective when available, otherwise falls back to a share-respecting
+    heuristic. Per-channel min/max share bounds keep the split operationally
+    realistic. Projected lift is computed via the true saturating response
     per channel so the reported lift reflects diminishing returns.
     """
     if channels is None:
@@ -254,11 +307,15 @@ def optimize_budget_allocation(
     if business_config is None:
         business_config = DEFAULT_DEMO_BUSINESSES["demo_urban_cafe"]
 
+    lo, hi = _validate_shares(min_share, max_share, len(channels))
+
     if total_budget <= 0:
         return {
             "total_budget": total_budget,
             "allocations": {ch: 0.0 for ch in channels},
-            "projected_lift_pct": 0.0
+            "projected_lift_pct": 0.0,
+            "solver": "none",
+            "status": "zero_budget",
         }
 
     # Derive per-channel efficiency from business_config / channel_params
@@ -272,64 +329,7 @@ def optimize_budget_allocation(
         "local_print": {"max_lift": base_max_lift * 0.65, "k": base_k * 0.7},
     }
 
-    def _efficiency(ch):
-        if channel_params and ch in channel_params:
-            ml = float(channel_params[ch].get("max_lift", base_max_lift))
-            k = float(channel_params[ch].get("k", base_k))
-            return ml * k
-        if ch in channel_profiles:
-            return channel_profiles[ch]["max_lift"] * channel_profiles[ch]["k"]
-        return 1.0 / len(channels)  # uniform for unknown
-
-    # Try PuLP LP
-    try:
-        from pulp import LpProblem, LpVariable, LpMaximize, lpSum, PULP_CBC_CMD
-
-        prob = LpProblem("BudgetAllocation", LpMaximize)
-        spend_vars = {ch: LpVariable(f"spend_{ch}", lowBound=0, upBound=total_budget) for ch in channels}
-        prob += lpSum(spend_vars.values()) <= total_budget
-
-        # Piecewise linear: split budget into 3 segments per channel with decreasing marginal efficiency
-        # For LP simplicity, maximize weighted sum with efficiency as linear coefficient.
-        # This at least respects business_config unlike fixed weights.
-        efficiencies = {ch: _efficiency(ch) for ch in channels}
-        prob += lpSum(efficiencies[ch] * spend_vars[ch] for ch in channels)
-
-        prob.solve(PULP_CBC_CMD(msg=0))
-        # pulp status 1 == Optimal
-        status = getattr(prob, "status", -1)
-        if status != 1:
-            raise RuntimeError(f"PuLP status {status}")
-
-        allocations = {ch: round(float(spend_vars[ch].value() or 0.0), 2) for ch in channels}
-        # Ensure sum == budget (CBC may leave slack for uniform efficiencies)
-        s = sum(allocations.values())
-        if abs(s - total_budget) > 0.01:
-            # If all efficiencies equal, LP may not fill budget; distribute remainder equally
-            remaining = total_budget - s
-            if remaining > 0:
-                per = round(remaining / len(channels), 2)
-                for ch in channels:
-                    allocations[ch] = round(allocations[ch] + per, 2)
-                diff = round(total_budget - sum(allocations.values()), 2)
-                if diff != 0:
-                    allocations[channels[0]] = round(allocations[channels[0]] + diff, 2)
-            elif remaining < 0:
-                scale = total_budget / s if s else 0
-                for ch in allocations:
-                    allocations[ch] = round(allocations[ch] * scale, 2)
-
-    except Exception:
-        # Import missing, solver not available, or solve failed → heuristic
-        return _budget_heuristic(total_budget, channels, business_config)
-
-    # Compute projected lift via true saturating response per channel
-    def saturating(spend, max_lift, k):
-        return max_lift * (1 - np.exp(-k * spend))
-
-    total_lift = 0.0
-    for ch in channels:
-        alloc = allocations[ch]
+    def _params(ch):
         if channel_params and ch in channel_params:
             ml = float(channel_params[ch].get("max_lift", base_max_lift))
             k = float(channel_params[ch].get("k", base_k))
@@ -338,7 +338,68 @@ def optimize_budget_allocation(
             k = channel_profiles[ch]["k"]
         else:
             ml, k = base_max_lift, base_k
-        total_lift += saturating(alloc, ml, k)
+        return ml, k
+
+    # Try PuLP LP with piecewise-linear diminishing returns (3 segments/channel)
+    try:
+        from pulp import LpProblem, LpVariable, LpMaximize, lpSum, PULP_CBC_CMD, LpStatus
+
+        SEGMENTS = 3
+        prob = LpProblem("BudgetAllocation", LpMaximize)
+        spend_exprs = {}
+        obj_terms = []
+        for ch in channels:
+            ml, k = _params(ch)
+            floor = lo * total_budget
+            cap = min(hi * total_budget, total_budget)
+            width = (cap - floor) / SEGMENTS if cap > floor else 0.0
+            parts = []
+            for i in range(SEGMENTS):
+                mid = floor + (i + 0.5) * width
+                # Marginal lift per dollar at the segment midpoint (decreasing in i)
+                marginal = ml * k * float(np.exp(-k * mid)) if width > 0 else 0.0
+                v = LpVariable(f"spend_{ch}_s{i}", lowBound=0, upBound=width)
+                parts.append(v)
+                obj_terms.append(marginal * v)
+            spend_exprs[ch] = (floor, parts)
+
+        # Budget constraint over true channel spends
+        prob += (
+            lpSum(floor + sum(parts) for floor, parts in spend_exprs.values())
+            <= total_budget
+        )
+        prob += lpSum(obj_terms)
+
+        prob.solve(PULP_CBC_CMD(msg=0))
+        # pulp status 1 == Optimal
+        status = getattr(prob, "status", -1)
+        status_str = LpStatus.get(status, str(status)) if isinstance(LpStatus, dict) else str(status)
+        if status != 1:
+            raise RuntimeError(f"PuLP status {status_str}")
+
+        allocations = {
+            ch: round(floor + sum(float(v.value() or 0.0) for v in parts), 2)
+            for ch, (floor, parts) in spend_exprs.items()
+        }
+        # Exact-sum fix that respects share bounds (rounding residue only)
+        uniform_w = {ch: 1.0 for ch in channels}
+        allocations = _enforce_share_bounds(allocations, total_budget, channels, uniform_w, lo, hi)
+        solver, solve_status = "pulp_cbc", status_str
+
+    except Exception:
+        # Import missing, solver not available, or solve failed → heuristic
+        heur = _budget_heuristic(total_budget, channels, business_config, lo, hi)
+        heur["status"] = "fallback"
+        return heur
+
+    # Compute projected lift via true saturating response per channel
+    def saturating(spend, max_lift, k):
+        return max_lift * (1 - np.exp(-k * spend))
+
+    total_lift = 0.0
+    for ch in channels:
+        ml, k = _params(ch)
+        total_lift += saturating(allocations[ch], ml, k)
 
     # Average lift across channels as pct (capped)
     projected_lift_pct = round(min(35.0, float(total_lift / len(channels) * 100)), 2)
@@ -346,5 +407,7 @@ def optimize_budget_allocation(
     return {
         "total_budget": total_budget,
         "allocations": allocations,
-        "projected_lift_pct": projected_lift_pct
+        "projected_lift_pct": projected_lift_pct,
+        "solver": solver,
+        "status": solve_status,
     }

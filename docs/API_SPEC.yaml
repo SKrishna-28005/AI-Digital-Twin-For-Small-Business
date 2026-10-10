@@ -328,6 +328,19 @@ components:
           items:
             type: string
           description: Required for budget_allocation mode
+        channel_params:
+          type: object
+          description: Optional per-channel {max_lift, k} overrides (budget_allocation mode)
+        min_share:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Optional minimum fraction of budget per channel (budget_allocation mode)
+        max_share:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Optional maximum fraction of budget per channel (budget_allocation mode)
         horizon_days:
           type: integer
           default: 30
@@ -354,6 +367,9 @@ components:
         allocations:
           type: object
           description: Channel allocations (budget_allocation mode)
+        detail:
+          type: object
+          description: Mode-specific detail (lever, projected_lift_pct, solver, status, or multi-lever optimum)
         explanation:
           type: string
 

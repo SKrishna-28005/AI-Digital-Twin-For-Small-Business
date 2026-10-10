@@ -83,7 +83,17 @@ class OptimizeRequest(BaseModel):
     total_budget: Optional[float] = None
     channels: Optional[list[str]] = None
     channel_params: Optional[dict[str, Any]] = None
+    min_share: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    max_share: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     horizon_days: int = Field(default=30, ge=1, le=90)
+
+    @field_validator("max_share")
+    @classmethod
+    def shares_consistent(cls, v, info):
+        lo = (info.data or {}).get("min_share")
+        if v is not None and lo is not None and lo > v:
+            raise ValueError("min_share cannot exceed max_share")
+        return v
 
 
 class OptimizeResponse(BaseModel):

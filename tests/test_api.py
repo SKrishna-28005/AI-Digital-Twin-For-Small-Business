@@ -124,6 +124,36 @@ def test_optimize_budget_allocation():
     assert sum(body["allocations"].values()) == pytest.approx(1000.0, rel=1e-6)
 
 
+@pytest.mark.skipif(not HAS_MODEL, reason="model not trained")
+def test_optimize_budget_shares_and_solver():
+    r = client.post("/api/optimize", json={
+        "store_id": KNOWN_BUSINESS, "mode": "budget_allocation",
+        "total_budget": 9000.0, "max_share": 0.6,
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert all(v <= 5400.0 + 0.01 for v in body["allocations"].values())
+    assert sum(body["allocations"].values()) == pytest.approx(9000.0, rel=1e-6)
+    assert body["detail"]["solver"] in ("pulp_cbc", "heuristic")
+    assert "status" in body["detail"]
+
+
+def test_optimize_budget_infeasible_shares():
+    r = client.post("/api/optimize", json={
+        "store_id": KNOWN_BUSINESS, "mode": "budget_allocation",
+        "total_budget": 5000.0, "min_share": 0.5,
+    })
+    assert r.status_code == 400
+
+
+def test_optimize_budget_share_range_validation():
+    r = client.post("/api/optimize", json={
+        "store_id": KNOWN_BUSINESS, "mode": "budget_allocation",
+        "total_budget": 5000.0, "max_share": 1.5,
+    })
+    assert r.status_code == 422
+
+
 def test_query_empty_rejected():
     r = client.post("/api/query", json={"query": "   ", "store_id": KNOWN_BUSINESS})
     assert r.status_code == 400

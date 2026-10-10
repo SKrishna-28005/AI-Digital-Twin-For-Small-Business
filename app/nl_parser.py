@@ -58,6 +58,8 @@ Input: "Forecast sales for the next 2 weeks"
 Output: {"action":"forecast","store_id":"demo_urban_cafe","horizon_days":14,"levers":{"price_change_pct":null,"marketing_spend":null,"staff_count":null}}
 Input: "What is the best marketing budget?"
 Output: {"action":"optimize","store_id":"demo_urban_cafe","horizon_days":30,"levers":{"price_change_pct":null,"marketing_spend":null,"staff_count":null}}
+Input: "Split $2000 across social and search"
+Output: {"action":"optimize","store_id":"demo_urban_cafe","horizon_days":30,"levers":{"price_change_pct":null,"marketing_spend":2000.0,"staff_count":null}}
 Input: "Spend $300 on marketing and hire 4 more staff"
 Output: {"action":"simulate","store_id":"demo_urban_cafe","horizon_days":30,"levers":{"price_change_pct":null,"marketing_spend":300.0,"staff_count":7}}"""
 
@@ -79,6 +81,7 @@ def parse_intent(query: str, default_store_id: str = "demo_urban_cafe") -> dict:
         "how much should", "maximize revenue", "highest profit",
         "profit will be the max", "profit will be max", "maximum profit",
         "max", "recommend", "suggestion", "inventory",
+        "split", "allocate", "allocation", "distribute",
     ]):
         intent["action"] = "optimize"
     elif _has_any(q, ["compare", "vs", "versus", "side by side"]):
