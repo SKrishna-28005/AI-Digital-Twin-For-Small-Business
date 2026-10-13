@@ -14,6 +14,14 @@ export default function AmbientBackground() {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const coarsePointer = window.matchMedia("(pointer: coarse)");
 
+    interface Particle {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      phase: number;
+    }
+
     const CONFIG = {
       particleDensity: 0.000035,
       minParticles: 22,
@@ -35,7 +43,7 @@ export default function AmbientBackground() {
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let particles: any[] = [];
+    let particles: Particle[] = [];
     let animationId = 0;
     let lastFrame = 0;
     let running = false;
@@ -50,7 +58,7 @@ export default function AmbientBackground() {
 
     const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-    function createParticle() {
+    function createParticle(): Particle {
       return {
         x: Math.random() * width,
         y: Math.random() * height,
