@@ -69,6 +69,11 @@ export default function UserMenu() {
             <Link href="/billing" onClick={() => setOpen(false)} className="rounded-md px-3 py-2 text-muted transition hover:bg-surface-2 hover:text-foreground">
               Billing &amp; cards
             </Link>
+            {user.is_admin && (
+              <Link href="/admin" onClick={() => setOpen(false)} className="rounded-md px-3 py-2 text-muted transition hover:bg-surface-2 hover:text-foreground">
+                Admin Dashboard
+              </Link>
+            )}
           </nav>
           <div className="border-t border-border pt-1">
             <button

@@ -108,7 +108,7 @@ class OptimizeResponse(BaseModel):
 
 class QueryRequest(BaseModel):
     query: str
-    store_id: str = "demo_urban_cafe"
+    store_id: str = "demo_online_d2c"
 
 
 class QueryResponse(BaseModel):
@@ -162,6 +162,7 @@ class UserOut(BaseModel):
     email: str
     name: str
     picture: str
+    is_admin: bool = False
     created_at: Optional[str] = None
 
 

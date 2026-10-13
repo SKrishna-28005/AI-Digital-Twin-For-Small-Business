@@ -75,7 +75,7 @@ export default function PricingPage() {
 
                 <div className="mt-4 flex items-baseline gap-1">
                   <span className="tnum text-3xl font-semibold tracking-tight">
-                    ${(plan.price_cents / 100).toFixed(0)}
+                    ${(plan.price_cents / 100).toFixed(plan.price_cents % 100 === 0 ? 0 : 2)}
                   </span>
                   <span className="text-sm text-muted">/month</span>
                 </div>

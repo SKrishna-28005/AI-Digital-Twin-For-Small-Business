@@ -46,25 +46,25 @@ just ask for future sales; "compare" for side-by-side choices.
 "double the budget to $500" -> 500).
 - staff_count: NEW total headcount. If the user says to ADD n staff (e.g. "hire 4 more"), \
 assume current total is 3 and return the result (7).
-- store_id: use one of {demo_urban_cafe, demo_suburban_retail, demo_online_d2c} if \
-mentioned, else "demo_urban_cafe".
+- store_id: use one of {demo_online_d2c, demo_urban_cafe, demo_suburban_retail} if \
+mentioned, else "demo_online_d2c".
 - horizon_days: 30 unless a period is given; convert weeks to days (2 weeks -> 14).
 - Do NOT compute outcomes, only extract values. Unknown levers are null.
 
 Examples:
 Input: "What if I raise prices 10%?"
-Output: {"action":"simulate","store_id":"demo_urban_cafe","horizon_days":30,"levers":{"price_change_pct":10.0,"marketing_spend":null,"staff_count":null}}
+Output: {"action":"simulate","store_id":"demo_online_d2c","horizon_days":30,"levers":{"price_change_pct":10.0,"marketing_spend":null,"staff_count":null}}
 Input: "Forecast sales for the next 2 weeks"
-Output: {"action":"forecast","store_id":"demo_urban_cafe","horizon_days":14,"levers":{"price_change_pct":null,"marketing_spend":null,"staff_count":null}}
+Output: {"action":"forecast","store_id":"demo_online_d2c","horizon_days":14,"levers":{"price_change_pct":null,"marketing_spend":null,"staff_count":null}}
 Input: "What is the best marketing budget?"
-Output: {"action":"optimize","store_id":"demo_urban_cafe","horizon_days":30,"levers":{"price_change_pct":null,"marketing_spend":null,"staff_count":null}}
+Output: {"action":"optimize","store_id":"demo_online_d2c","horizon_days":30,"levers":{"price_change_pct":null,"marketing_spend":null,"staff_count":null}}
 Input: "Split $2000 across social and search"
-Output: {"action":"optimize","store_id":"demo_urban_cafe","horizon_days":30,"levers":{"price_change_pct":null,"marketing_spend":2000.0,"staff_count":null}}
+Output: {"action":"optimize","store_id":"demo_online_d2c","horizon_days":30,"levers":{"price_change_pct":null,"marketing_spend":2000.0,"staff_count":null}}
 Input: "Spend $300 on marketing and hire 4 more staff"
-Output: {"action":"simulate","store_id":"demo_urban_cafe","horizon_days":30,"levers":{"price_change_pct":null,"marketing_spend":300.0,"staff_count":7}}"""
+Output: {"action":"simulate","store_id":"demo_online_d2c","horizon_days":30,"levers":{"price_change_pct":null,"marketing_spend":300.0,"staff_count":7}}"""
 
 
-def parse_intent(query: str, default_store_id: str = "demo_urban_cafe") -> dict:
+def parse_intent(query: str, default_store_id: str = "demo_online_d2c") -> dict:
     """Deterministic rule-based extraction. Always safe to call."""
     q = query.lower()
 
@@ -122,7 +122,7 @@ def parse_intent(query: str, default_store_id: str = "demo_urban_cafe") -> dict:
     return intent
 
 
-def parse_intent_with_llm(query: str, default_store_id: str = "demo_urban_cafe") -> dict:
+def parse_intent_with_llm(query: str, default_store_id: str = "demo_online_d2c") -> dict:
     """LLM-backed extraction with rule-based fallback (never raises)."""
     if not _llm_enabled():
         return parse_intent(query, default_store_id)

@@ -55,7 +55,7 @@ def optimize_single_lever(
 ) -> dict:
     """Sweep a single lever across a range to find optimal profit point."""
     if business_config is None:
-        business_config = DEFAULT_DEMO_BUSINESSES["demo_urban_cafe"]
+        business_config = DEFAULT_DEMO_BUSINESSES["demo_online_d2c"]
 
     if lever == "price":
         r_min = range_min if range_min is not None else -30.0
@@ -126,7 +126,7 @@ def optimize_multi_lever(
     non-differentiability of rounding inside the gradient.
     """
     if business_config is None:
-        business_config = DEFAULT_DEMO_BUSINESSES["demo_urban_cafe"]
+        business_config = DEFAULT_DEMO_BUSINESSES["demo_online_d2c"]
 
     base_mkt = business_config.get("base_marketing_spend", 120.0)
     base_staff = business_config.get("base_staff_count", 3)
@@ -305,7 +305,7 @@ def optimize_budget_allocation(
         channels = ["social_media", "search_ads", "local_print"]
 
     if business_config is None:
-        business_config = DEFAULT_DEMO_BUSINESSES["demo_urban_cafe"]
+        business_config = DEFAULT_DEMO_BUSINESSES["demo_online_d2c"]
 
     lo, hi = _validate_shares(min_share, max_share, len(channels))
 

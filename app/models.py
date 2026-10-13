@@ -22,6 +22,7 @@ class User(Base):
     # PBKDF2 hash for email/password accounts; empty for Google-only users.
     password_hash: Mapped[str] = mapped_column(String(255), default="")
     is_active: Mapped[bool] = mapped_column(default=True)
+    is_admin: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
     businesses: Mapped[list["Business"]] = relationship(

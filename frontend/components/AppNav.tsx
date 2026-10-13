@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 
+import { useAuth } from "@/lib/auth";
 import UserMenu from "@/components/UserMenu";
 
-const LINKS = [
-  { href: "/", label: "Dashboard", key: "dashboard" },
-  { href: "/pricing", label: "Plans", key: "pricing" },
-  { href: "/billing", label: "Billing", key: "billing" },
-];
-
 export default function AppNav({ active }: { active?: string }) {
+  const { user } = useAuth();
+
+  const links = [
+    { href: "/", label: "Dashboard", key: "dashboard" },
+    { href: "/pricing", label: "Plans", key: "pricing" },
+    { href: "/billing", label: "Billing", key: "billing" },
+    ...(user?.is_admin ? [{ href: "/admin", label: "Admin", key: "admin" }] : []),
+  ];
   return (
     <header className="sticky top-0 z-30 border-b border-white/5 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5">
@@ -32,7 +35,7 @@ export default function AppNav({ active }: { active?: string }) {
 
         <div className="flex items-center gap-4">
           <nav className="hidden items-center gap-1 text-sm md:flex">
-            {LINKS.map((l) => (
+            {links.map((l) => (
               <Link
                 key={l.key}
                 href={l.href}

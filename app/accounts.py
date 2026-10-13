@@ -29,6 +29,7 @@ def serialize_user(user: User) -> dict:
         "email": user.email,
         "name": user.name,
         "picture": user.picture,
+        "is_admin": user.is_admin,
         "created_at": user.created_at.isoformat() if user.created_at else None,
     }
 

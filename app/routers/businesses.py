@@ -5,6 +5,7 @@ import re
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import case
 from sqlalchemy.orm import Session
 
 from app import accounts
@@ -38,7 +39,10 @@ def list_businesses(
     rows = (
         db.query(Business)
         .filter(Business.owner_id == user.id)
-        .order_by(Business.id.asc())
+        .order_by(
+            case((Business.store_id == "demo_online_d2c", 0), else_=1),
+            Business.id.asc(),
+        )
         .all()
     )
     return [_serialize(b) for b in rows]

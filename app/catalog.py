@@ -7,7 +7,7 @@ PLANS: dict[str, dict] = {
     "starter": {
         "id": "starter",
         "name": "Starter",
-        "price_cents": 1900,
+        "price_cents": 1000,
         "tagline": "For a single shop finding its footing.",
         "features": [
             "1 business",
@@ -22,7 +22,7 @@ PLANS: dict[str, dict] = {
     "pro": {
         "id": "pro",
         "name": "Pro",
-        "price_cents": 4900,
+        "price_cents": 1500,
         "tagline": "For owners running a few locations.",
         "features": [
             "Up to 5 businesses",
@@ -38,7 +38,7 @@ PLANS: dict[str, dict] = {
     "business": {
         "id": "business",
         "name": "Business",
-        "price_cents": 9900,
+        "price_cents": 5000,
         "tagline": "For multi-store operators and teams.",
         "features": [
             "Unlimited businesses",
@@ -143,6 +143,22 @@ def template_to_config(business_type: str) -> dict:
 # store_id values match the demo stores so trained forecasts are available.
 SEED_BUSINESSES: list[dict] = [
     {
+        "store_id": "demo_online_d2c",
+        "name": "Sub. D2C",
+        "region": "Nationwide",
+        "business_type": "online",
+        "base_price": 32.0,
+        "price_elasticity": -0.9,
+        "base_marketing_spend": 300.0,
+        "marketing_max_lift": 0.8,
+        "marketing_k": 520.0,
+        "base_staff_count": 3,
+        "staff_productivity": 90.0,
+        "wage_per_employee": 160.0,
+        "fixed_costs": 480.0,
+        "cogs_ratio": 0.38,
+    },
+    {
         "store_id": "demo_urban_cafe",
         "name": "Urban Cafe",
         "region": "Downtown",
@@ -173,21 +189,5 @@ SEED_BUSINESSES: list[dict] = [
         "wage_per_employee": 150.0,
         "fixed_costs": 720.0,
         "cogs_ratio": 0.42,
-    },
-    {
-        "store_id": "demo_online_d2c",
-        "name": "Online D2C",
-        "region": "Nationwide",
-        "business_type": "online",
-        "base_price": 32.0,
-        "price_elasticity": -0.9,
-        "base_marketing_spend": 300.0,
-        "marketing_max_lift": 0.8,
-        "marketing_k": 520.0,
-        "base_staff_count": 3,
-        "staff_productivity": 90.0,
-        "wage_per_employee": 160.0,
-        "fixed_costs": 480.0,
-        "cogs_ratio": 0.38,
     },
 ]

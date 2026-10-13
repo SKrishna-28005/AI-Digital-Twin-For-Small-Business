@@ -50,6 +50,9 @@ def _migrate() -> None:
         _add_column_if_missing(
             conn, "users", "password_hash", "password_hash VARCHAR(255) NOT NULL DEFAULT ''"
         )
+        _add_column_if_missing(
+            conn, "users", "is_admin", "is_admin BOOLEAN NOT NULL DEFAULT 0"
+        )
 
 
 def _add_column_if_missing(conn, table: str, column: str, ddl: str) -> None:

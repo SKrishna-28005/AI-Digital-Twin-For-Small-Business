@@ -145,3 +145,39 @@ export const api = {
       body: JSON.stringify({ query, store_id: storeId }),
     }),
 };
+
+export const adminApi = {
+  // Dashboard
+  dashboard: () => request<any>("/api/admin/dashboard"),
+  verifyInvoice: (id: number) =>
+    request<void>(`/api/admin/verify-invoice/${id}`, { method: "POST" }),
+
+  // Users
+  users: () => request<any[]>("/api/admin/users"),
+  updateUser: (id: number, data: any) =>
+    request<void>(`/api/admin/users/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+
+  // Settings (Global API keys & Prices)
+  settings: () => request<any>("/api/admin/settings"),
+  updateSettings: (data: any) =>
+    request<void>("/api/admin/settings", { method: "PUT", body: JSON.stringify(data) }),
+
+  // Subscriptions
+  subscriptions: () => request<any[]>("/api/admin/subscriptions"),
+  updateSubscription: (id: number, data: any) =>
+    request<void>(`/api/admin/subscriptions/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+
+  // Payment Methods
+  paymentMethods: () => request<any[]>("/api/admin/payment-methods"),
+  updatePaymentMethod: (id: number, data: any) =>
+    request<void>(`/api/admin/payment-methods/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+
+  // Businesses
+  businesses: () => request<any[]>("/api/admin/businesses"),
+  createBusiness: (data: any) =>
+    request<any>("/api/admin/businesses", { method: "POST", body: JSON.stringify(data) }),
+  updateBusiness: (id: number, data: any) =>
+    request<void>(`/api/admin/businesses/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteBusiness: (id: number) =>
+    request<void>(`/api/admin/businesses/${id}`, { method: "DELETE" }),
+};

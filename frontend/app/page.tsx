@@ -71,13 +71,15 @@ export default function Home() {
         const list = await api.businesses();
         if (cancelled) return;
         setBusinesses(list);
-        const first = list[0];
-        setBusiness(first ?? null);
-        if (first) {
+        const defaultBiz =
+          list.find((b) => b.business_id === "demo_online_d2c" || b.name === "Sub. D2C" || b.name.toLowerCase().includes("d2c")) ??
+          list[0];
+        setBusiness(defaultBiz ?? null);
+        if (defaultBiz) {
           setPrice(0);
-          setMarketing(first.base_marketing_spend);
-          setStaff(first.base_staff_count);
-          await loadForecast(first.business_id);
+          setMarketing(defaultBiz.base_marketing_spend);
+          setStaff(defaultBiz.base_staff_count);
+          await loadForecast(defaultBiz.business_id);
         }
       } catch {
         if (!cancelled) setApiStatus("down");

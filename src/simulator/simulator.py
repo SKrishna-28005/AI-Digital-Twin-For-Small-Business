@@ -37,7 +37,7 @@ DEFAULT_DEMO_BUSINESSES = {
     },
     "demo_online_d2c": {
         "business_id": "demo_online_d2c",
-        "name": "Online D2C Brand",
+        "name": "Sub. D2C",
         "vertical": "E-commerce",
         "region": "Global",
         "base_price": 29.99,
@@ -124,7 +124,7 @@ def simulate(
     Optionally calibrates price elasticity and marketing saturation parameters dynamically from historical data.
     """
     if business_config is None:
-        business_config = DEFAULT_DEMO_BUSINESSES["demo_urban_cafe"].copy()
+        business_config = DEFAULT_DEMO_BUSINESSES["demo_online_d2c"].copy()
     else:
         business_config = business_config.copy()
 
