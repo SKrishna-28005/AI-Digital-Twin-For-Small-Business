@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { adminApi } from "@/lib/api";
+import type { AdminBusiness, AdminUser } from "@/lib/types";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString();
 
 export default function AdminBusinessesPage() {
-  const [businesses, setBusinesses] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
+  const [businesses, setBusinesses] = useState<AdminBusiness[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -23,7 +24,7 @@ export default function AdminBusinessesPage() {
     base_staff_count: 4,
   });
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const [b, u] = await Promise.all([adminApi.businesses(), adminApi.users()]);
@@ -32,16 +33,18 @@ export default function AdminBusinessesPage() {
       if (u.length > 0 && createForm.owner_id === 0) {
         setCreateForm((f) => ({ ...f, owner_id: u[0].id }));
       }
-    } catch (e: any) {
-      setErr(e.message);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed to load businesses");
     } finally {
       setLoading(false);
     }
-  };
+  }, [createForm.owner_id]);
 
   useEffect(() => {
+    // Initial fetch on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
-  }, []);
+  }, [load]);
 
   const handleCreate = async () => {
     if (!createForm.name || !createForm.store_id) {
@@ -62,8 +65,8 @@ export default function AdminBusinessesPage() {
         base_staff_count: 4,
       });
       load();
-    } catch (e: any) {
-      setErr(e.message);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed to create business");
     }
   };
 
@@ -78,8 +81,8 @@ export default function AdminBusinessesPage() {
     try {
       await adminApi.deleteBusiness(id);
       load();
-    } catch (e: any) {
-      setErr(e.message);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed to delete business");
     }
   };
 

@@ -1,36 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { adminApi } from "@/lib/api";
+import type { AdminPaymentMethod, AdminSubscription } from "@/lib/types";
 
 const fmtMoney = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : "—");
 
 export default function AdminBillingPage() {
-  const [subs, setSubs] = useState<any[]>([]);
-  const [methods, setMethods] = useState<any[]>([]);
+  const [subs, setSubs] = useState<AdminSubscription[]>([]);
+  const [methods, setMethods] = useState<AdminPaymentMethod[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [editingSub, setEditingSub] = useState<number | null>(null);
   const [editForm, setEditForm] = useState({ plan: "", status: "", price_cents: 0 });
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const [s, m] = await Promise.all([adminApi.subscriptions(), adminApi.paymentMethods()]);
       setSubs(s);
       setMethods(m);
-    } catch (e: any) {
-      setErr(e.message);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed to load billing data");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    // Initial fetch on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, [load]);
 
-  const startEdit = (sub: any) => {
+  const startEdit = (sub: AdminSubscription) => {
     setEditingSub(sub.id);
     setEditForm({ plan: sub.plan, status: sub.status, price_cents: sub.price_cents });
   };
@@ -41,8 +46,8 @@ export default function AdminBillingPage() {
       await adminApi.updateSubscription(editingSub, editForm);
       setEditingSub(null);
       load();
-    } catch (e: any) {
-      setErr(e.message);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Failed to save changes");
     }
   };
 

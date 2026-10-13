@@ -218,3 +218,122 @@ export interface BusinessCreate {
 export interface BusinessWithType extends Business {
   business_type?: string;
 }
+
+// --- Admin ------------------------------------------------------------------
+export interface AdminKpis {
+  total_users: number;
+  active_subscriptions: number;
+  mrr_cents: number;
+}
+
+export interface AdminRecentUser {
+  id: number;
+  email: string;
+  name: string;
+  created_at: string;
+}
+
+export interface AdminPendingInvoice {
+  id: number;
+  user_id: number;
+  amount_cents: number;
+  status: string;
+  plan: string;
+  number: string;
+  created_at: string;
+}
+
+export interface AdminDashboardData {
+  kpis: AdminKpis;
+  recent_users: AdminRecentUser[];
+  pending_invoices: AdminPendingInvoice[];
+}
+
+export interface AdminUser {
+  id: number;
+  email: string;
+  name: string;
+  is_admin: boolean;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface AdminUserUpdate {
+  name?: string;
+  email?: string;
+  is_admin?: boolean;
+  is_active?: boolean;
+  password?: string;
+}
+
+export interface AdminSubscription {
+  id: number;
+  user_id: number;
+  user_email: string;
+  user_name: string;
+  plan: string;
+  status: string;
+  price_cents: number;
+  trial_end: string | null;
+  current_period_end: string | null;
+  created_at: string;
+}
+
+export interface AdminSubscriptionUpdate {
+  plan?: string;
+  status?: string;
+  price_cents?: number;
+}
+
+export interface AdminPaymentMethod {
+  id: number;
+  user_id: number;
+  user_email: string;
+  kind: string;
+  brand: string;
+  last4: string;
+  holder: string;
+  details: string;
+  is_default: boolean;
+}
+
+export interface AdminBusiness {
+  id: number;
+  store_id: string;
+  name: string;
+  owner_id: number;
+  owner_email: string;
+  region: string;
+  business_type: string;
+  base_price: number;
+  base_marketing_spend: number;
+  base_staff_count: number;
+  created_at: string;
+}
+
+export interface AdminBusinessCreate {
+  owner_id: number;
+  name: string;
+  store_id: string;
+  business_type: string;
+  region: string;
+  base_price: number;
+  base_marketing_spend: number;
+  base_staff_count: number;
+}
+
+export interface GlobalSettings {
+  stripe_key: string;
+  payu_key: string;
+  starter_price_cents: number;
+  pro_price_cents: number;
+  business_price_cents: number;
+}
+
+export interface GlobalSettingsUpdate {
+  stripe_key?: string;
+  payu_key?: string;
+  starter_price_cents?: number;
+  pro_price_cents?: number;
+  business_price_cents?: number;
+}

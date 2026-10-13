@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { adminApi } from "@/lib/api";
+import type { AdminDashboardData } from "@/lib/types";
 
 const fmtMoney = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString();
@@ -11,7 +12,7 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString();
 export default function AdminDashboard() {
   const router = useRouter();
   const { user, loading } = useAuth();
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<AdminDashboardData | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,8 +32,8 @@ export default function AdminDashboard() {
       await adminApi.verifyInvoice(id);
       const newData = await adminApi.dashboard();
       setData(newData);
-    } catch (e: any) {
-      setErr(e.message);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Verification failed");
     }
   };
 
@@ -88,7 +89,7 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.pending_invoices.map((inv: any) => (
+                  {data.pending_invoices.map((inv) => (
                     <tr key={inv.id} className="border-b border-white/5 last:border-0">
                       <td className="py-3">{inv.number}</td>
                       <td className="py-3">{inv.user_id}</td>
@@ -120,7 +121,7 @@ export default function AdminDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {data.recent_users.map((u: any) => (
+                {data.recent_users.map((u) => (
                   <tr key={u.id} className="border-b border-white/5 last:border-0">
                     <td className="py-3">{u.id}</td>
                     <td className="py-3">{u.name || "—"}</td>

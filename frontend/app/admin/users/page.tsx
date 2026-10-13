@@ -1,33 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { adminApi } from "@/lib/api";
+import type { AdminUser } from "@/lib/types";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString();
 
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
-  const load = () => {
+  const load = useCallback(() => {
     setLoading(true);
     adminApi.users()
       .then(setUsers)
-      .catch((e) => setErr(e.message))
+      .catch((e) => setErr(e instanceof Error ? e.message : "Failed to load users"))
       .finally(() => setLoading(false));
-  };
+  }, []);
 
   useEffect(() => {
+    // Initial fetch on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
-  }, []);
+  }, [load]);
 
   const toggleAdmin = async (id: number, current: boolean) => {
     try {
       await adminApi.updateUser(id, { is_admin: !current });
       load();
-    } catch (e: any) {
-      setErr(e.message);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Update failed");
     }
   };
 
@@ -35,8 +38,8 @@ export default function AdminUsersPage() {
     try {
       await adminApi.updateUser(id, { is_active: !current });
       load();
-    } catch (e: any) {
-      setErr(e.message);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Update failed");
     }
   };
 

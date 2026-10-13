@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { adminApi } from "@/lib/api";
 
 export default function AdminSettingsPage() {
@@ -22,7 +22,7 @@ export default function AdminSettingsPage() {
     business_price_dollars: 199,
   });
 
-  const loadSettings = async () => {
+  const loadSettings = useCallback(async () => {
     setLoading(true);
     setMsg(null);
     try {
@@ -34,16 +34,18 @@ export default function AdminSettingsPage() {
         pro_price_dollars: (data.pro_price_cents || 7900) / 100,
         business_price_dollars: (data.business_price_cents || 19900) / 100,
       });
-    } catch (e: any) {
-      setMsg({ type: "error", text: e.message || "Failed to load settings" });
+    } catch (e) {
+      setMsg({ type: "error", text: e instanceof Error ? e.message : "Failed to load settings" });
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
+    // Initial fetch on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadSettings();
-  }, []);
+  }, [loadSettings]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,8 +60,8 @@ export default function AdminSettingsPage() {
         business_price_cents: Math.round((parseFloat(String(form.business_price_dollars)) || 0) * 100),
       });
       setMsg({ type: "success", text: "Settings and pricing updated successfully!" });
-    } catch (e: any) {
-      setMsg({ type: "error", text: e.message || "Failed to update settings" });
+    } catch (e) {
+      setMsg({ type: "error", text: e instanceof Error ? e.message : "Failed to update settings" });
     } finally {
       setSaving(false);
     }

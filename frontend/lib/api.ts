@@ -1,5 +1,13 @@
 import { getToken } from "@/lib/session";
 import type {
+  AdminBusiness,
+  AdminBusinessCreate,
+  AdminDashboardData,
+  AdminPaymentMethod,
+  AdminSubscription,
+  AdminSubscriptionUpdate,
+  AdminUser,
+  AdminUserUpdate,
   AuthConfig,
   AuthResponse,
   BankInstructions,
@@ -8,6 +16,8 @@ import type {
   BusinessTemplate,
   CardInput,
   ForecastResponse,
+  GlobalSettings,
+  GlobalSettingsUpdate,
   Invoice,
   OptimizeResponse,
   PaymentMethod,
@@ -148,35 +158,35 @@ export const api = {
 
 export const adminApi = {
   // Dashboard
-  dashboard: () => request<any>("/api/admin/dashboard"),
+  dashboard: () => request<AdminDashboardData>("/api/admin/dashboard"),
   verifyInvoice: (id: number) =>
     request<void>(`/api/admin/verify-invoice/${id}`, { method: "POST" }),
 
   // Users
-  users: () => request<any[]>("/api/admin/users"),
-  updateUser: (id: number, data: any) =>
+  users: () => request<AdminUser[]>("/api/admin/users"),
+  updateUser: (id: number, data: AdminUserUpdate) =>
     request<void>(`/api/admin/users/${id}`, { method: "PUT", body: JSON.stringify(data) }),
 
   // Settings (Global API keys & Prices)
-  settings: () => request<any>("/api/admin/settings"),
-  updateSettings: (data: any) =>
+  settings: () => request<GlobalSettings>("/api/admin/settings"),
+  updateSettings: (data: GlobalSettingsUpdate) =>
     request<void>("/api/admin/settings", { method: "PUT", body: JSON.stringify(data) }),
 
   // Subscriptions
-  subscriptions: () => request<any[]>("/api/admin/subscriptions"),
-  updateSubscription: (id: number, data: any) =>
+  subscriptions: () => request<AdminSubscription[]>("/api/admin/subscriptions"),
+  updateSubscription: (id: number, data: AdminSubscriptionUpdate) =>
     request<void>(`/api/admin/subscriptions/${id}`, { method: "PUT", body: JSON.stringify(data) }),
 
   // Payment Methods
-  paymentMethods: () => request<any[]>("/api/admin/payment-methods"),
-  updatePaymentMethod: (id: number, data: any) =>
+  paymentMethods: () => request<AdminPaymentMethod[]>("/api/admin/payment-methods"),
+  updatePaymentMethod: (id: number, data: Partial<AdminPaymentMethod>) =>
     request<void>(`/api/admin/payment-methods/${id}`, { method: "PUT", body: JSON.stringify(data) }),
 
   // Businesses
-  businesses: () => request<any[]>("/api/admin/businesses"),
-  createBusiness: (data: any) =>
-    request<any>("/api/admin/businesses", { method: "POST", body: JSON.stringify(data) }),
-  updateBusiness: (id: number, data: any) =>
+  businesses: () => request<AdminBusiness[]>("/api/admin/businesses"),
+  createBusiness: (data: AdminBusinessCreate) =>
+    request<{ ok: boolean; id: number }>("/api/admin/businesses", { method: "POST", body: JSON.stringify(data) }),
+  updateBusiness: (id: number, data: Partial<AdminBusiness>) =>
     request<void>(`/api/admin/businesses/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   deleteBusiness: (id: number) =>
     request<void>(`/api/admin/businesses/${id}`, { method: "DELETE" }),
